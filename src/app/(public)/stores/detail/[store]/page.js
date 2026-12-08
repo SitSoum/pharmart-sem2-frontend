@@ -2,7 +2,6 @@
 import Image from "next/image";
 import { Star, Package, MapPin, Phone, Mail, ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
@@ -181,10 +180,34 @@ const StoreDetailPage = () => {
 
   return (
     <main className="min-h-screen bg-[#F9FAFB] pb-20">
-      {/* Navigation Breadcrumb */}
+      <nav
+        aria-label="Breadcrumb"
+        className="max-w-7xl mx-auto px-4 py-4 text-sm text-slate-400"
+      >
+        <ol className="flex flex-wrap items-center gap-2">
+          <li>
+            <Link href="/" className="hover:text-pink-500">
+              Home
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link href="/stores" className="hover:text-pink-500">
+              Pharmacies
+            </Link>
+          </li>
+          {pharmacy?.name && (
+            <>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page" className="text-slate-600">
+                {pharmacy.name}
+              </li>
+            </>
+          )}
+        </ol>
+      </nav>
 
-
-      <section className="store-img-contact max-w-7xl mx-auto px-4 mt-12 mb-20">
+      <section className="store-img-contact max-w-7xl mx-auto px-4 mb-20">
         {loadingPharmacy ? (
           <PharmacySkeleton />
         ) : (

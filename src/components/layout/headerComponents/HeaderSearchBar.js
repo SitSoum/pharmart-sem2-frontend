@@ -1,9 +1,8 @@
 "use client";
 import React, { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FaSearch } from "react-icons/fa";
 import { LuPackage, LuStore } from "react-icons/lu";
-import { updateQueryParams } from "@/lib/helpers";
 import {
   Select,
   SelectContent,
@@ -15,43 +14,41 @@ import {
 export const HeaderSearchBar = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
 
-  const initialType = searchParams.get("type") || "products";
+  const initialType =
+    searchParams.get("type") ||
+    (pathname.startsWith("/stores") ? "stores" : "products");
   const initialQuery = searchParams.get("q") || "";
 
   const [searchType, setSearchType] = useState(initialType);
   const [keyword, setKeyword] = useState(initialQuery);
 
+  // searchURL builds the list URL for a search. Filters (category, sort) are kept only when
+  // the search stays on the same list; they mean nothing on the other one.
+  const searchURL = (type, q) => {
+    const basePath = type === "products" ? "/products" : "/stores";
+    const params =
+      pathname === basePath
+        ? new URLSearchParams(searchParams.toString())
+        : new URLSearchParams();
 
-
-  const handleSearch = () => {
-   
-    const basePath = searchType === "products" ? "/products" : "/stores";
-
-    const params = new URLSearchParams(searchParams.toString());
-
-    params.set("q", keyword.trim());
-    params.set("type", searchType);
+    if (q) params.set("q", q);
+    else params.delete("q");
+    params.set("type", type);
     params.set("page", "1");
 
-    router.push(`${basePath}?${params.toString()}`);
+    return `${basePath}?${params.toString()}`;
   };
 
+  const handleSearch = () => {
+    router.push(searchURL(searchType, keyword.trim()));
+  };
+
+  // Switching between products and pharmacies opens that list, with the same keyword.
   const handleTypeChange = (value) => {
     setSearchType(value);
-
-    updateQueryParams(router, searchParams, {
-      type: value,
-      page: 1,
-    });
-
-    // optional: also redirect page
-    router.push(
-      `/${value === "products" ? "products" : "stores"}?${new URLSearchParams({
-        ...Object.fromEntries(searchParams.entries()),
-        type: value,
-      })}`,
-    );
+    router.push(searchURL(value, keyword.trim()));
   };
 
   return (
