@@ -7,6 +7,7 @@ import Link from "next/link";
 import { GoogleLogin } from "@react-oauth/google";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
+import { setToken } from "@/lib/auth";
 import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 
@@ -34,8 +35,7 @@ const LoginPage = () => {
 
         // Save Auth Credentials
         if (data.token) {
-          localStorage.setItem("token", data.token);
-          document.cookie = `token=${data.token}; path=/`;
+          setToken(data.token);
           await refreshAuth();
         }
 
@@ -51,9 +51,8 @@ const LoginPage = () => {
         }
 
         if (data.requires_role_selection || !data.user?.role) {
-          router.push(
-            `/registration/role-selection?google=1&id_token=${id_token}`,
-          );
+          sessionStorage.setItem("google_id_token", id_token);
+          router.push("/registration/role-selection?google=1");
           return data;
         }
 
@@ -68,9 +67,7 @@ const LoginPage = () => {
             router.push("/");
             router.refresh();
             break;
-        }
-
-        localStorage.setItem("role", data.user.role);
+        }
 
         return data; // This triggers the success message
       })(),

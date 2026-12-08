@@ -9,6 +9,7 @@ import {
 } from "react-icons/fi";
 
 import api from "@/lib/axios";
+import { cachedGet, listOf } from "@/lib/cachedGet";
 
 import DeleteModal from "../../components/products/Deletemodal";
 import ProductModal from "../../components/products/ProductModal/PoductModal";
@@ -47,9 +48,7 @@ export default function ProductsPageContent() {
   // =========================================
   const fetchCategories = async () => {
     try {
-      const response = await api.get("/public/categories/read");
-
-      setCategories(response.data || []);
+      setCategories(listOf(await cachedGet("/public/categories/read")));
     } catch (error) {
       console.error("Failed to fetch categories:", error);
     }

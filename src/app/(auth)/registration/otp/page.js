@@ -69,7 +69,7 @@ export default function PhoneRegisterForm() {
       });
 
       // redirect to role page
-      localStorage.setItem("pending_token", pendingToken);
+      sessionStorage.setItem("pending_token", pendingToken);
       router.push("/registration/role-selection");
     } catch (err) {
       console.error(err.response?.data || err.message);

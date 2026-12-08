@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import api from "@/lib/axios";
+import { setToken } from "@/lib/auth";
 import { User, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -33,14 +34,7 @@ export default function Login() {
       // ✅ IMPORTANT: match interceptor key
       // ✅ save token
 
-      localStorage.setItem("token", token);
-      document.cookie = `token=${token}; path=/`;
-
-      // ✅ save role
-      localStorage.setItem("role", admin.role);
-
-      // ✅ save user info (optional but VERY useful)
-      localStorage.setItem("user", JSON.stringify(admin));
+      setToken(token);
 
       //refresh auth context
       await refreshAuth();

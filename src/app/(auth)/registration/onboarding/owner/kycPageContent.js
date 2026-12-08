@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import api from "@/lib/axios";
+import { setToken } from "@/lib/auth";
 
 import { PharmacyProfileStep } from "@/components/LoginAndRegistration/PharmacyProfileStep";
 import DocumentUploadFormStep from "@/components/LoginAndRegistration/DocumentUploadFormStep";
@@ -80,9 +81,7 @@ export default function PharmacyKYCContent() {
         `/owners/${ownerId}/ekyc/step4`
       );
 
-      localStorage.setItem("token", res.data.token);
-
-      document.cookie = `token=${res.data.token}; path=/`;
+      setToken(res.data.token);
 
       router.replace("/owner/dashboard");
     } catch (err) {

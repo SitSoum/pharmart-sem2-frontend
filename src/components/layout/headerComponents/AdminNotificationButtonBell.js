@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LuBell } from "react-icons/lu";
-import api from "@/lib/axios";
-import toast from "react-hot-toast";
+import { useNotifications } from "@/hooks/useNotifications";
 
 const NotificationSkeleton = () => (
   <div className="animate-pulse border-b p-3">
@@ -15,126 +14,14 @@ const NotificationSkeleton = () => (
 const AdminNotificationButtonBell = () => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const [notifications, setNotifications] = useState([]);
+  // Shared with this bell's other copy in the header: one poll, paused while the tab is hidden.
+  const { notifications, unreadCount, loadingList, open, markRead, markAllRead } =
+    useNotifications("ADMIN");
 
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const [loadingList, setLoadingList] = useState(false);
-
-  // =========================
-  // API URLS
-  // =========================
-  const baseUrl = "/admin/notifications";
-
-  // =========================
-  // FETCH NOTIFICATIONS
-  // =========================
-const fetchNotifications = async () => {
-  try {
-    setLoadingList(true);
-
-    const res = await api.get(baseUrl);
-
-    setNotifications(res.data || []); // ✅ FIX HERE
-  } catch (err) {
-    console.error("fetchNotifications error:", err);
-  } finally {
-    setLoadingList(false);
-  }
-};
-
-  // =========================
-  // FETCH UNREAD COUNT
-  // =========================
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await api.get(`${baseUrl}/unread-count`);
-
-      setUnreadCount(res.data.unread_count || 0);
-    } catch (err) {
-      console.error("fetchUnreadCount error:", err);
-    }
-  };
-
-  // =========================
-  // INITIAL LOAD
-  // =========================
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) return;
-
-    fetchNotifications();
-    fetchUnreadCount();
-
-    // auto refresh every 30s
-    const interval = setInterval(() => {
-      fetchUnreadCount();
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // =========================
-  // TOGGLE DROPDOWN
-  // =========================
+  // The list loads when the bell opens.
   const toggleDropdown = () => {
-    const token = localStorage.getItem("token");
-
-    setIsOpen((prev) => {
-      const next = !prev;
-
-      if (next && token) {
-        fetchNotifications();
-        //fetchUnreadCount();
-      }
-
-      return next;
-    });
-  };
-
-  // =========================
-  // MARK READ
-  // =========================
-  const markRead = async (id) => {
-    try {
-      await api.put(`${baseUrl}/${id}/read`);
-
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === id
-            ? {
-                ...n,
-                is_read: true,
-              }
-            : n,
-        ),
-      );
-
-      setUnreadCount((prev) => Math.max(prev - 1, 0));
-    } catch (err) {
-      console.error("markRead error:", err);
-    }
-  };
-
-  // =========================
-  // MARK ALL READ
-  // =========================
-  const markAllRead = async () => {
-    try {
-      await api.put(`${baseUrl}/read-all`);
-
-      setNotifications((prev) =>
-        prev.map((n) => ({
-          ...n,
-          is_read: true,
-        })),
-      );
-
-      setUnreadCount(0);
-    } catch (err) {
-      console.error("markAllRead error:", err);
-    }
+    if (!isOpen) open();
+    setIsOpen(!isOpen);
   };
 
   return (

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import api from "@/lib/axios";
+import { cachedGet, listOf } from "@/lib/cachedGet";
 import { useRouter, useSearchParams } from "next/navigation";
 import { updateQueryParams } from "@/lib/helpers";
 import CategoryDropdown from "@/components/BrowseProductPage/BrowseProductDropdownFilters";
@@ -166,8 +167,7 @@ const fetchProducts = async (p, cat, s) => {
     const fetchCategories = async () => {
       try {
         setLoadingCategories(true);
-        const res = await api.get("/public/categories/read");
-        setCategories(res.data || []);
+        setCategories(listOf(await cachedGet("/public/categories/read")));
       } catch (err) {
         console.error("Failed categories", err);
       } finally {

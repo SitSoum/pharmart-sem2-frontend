@@ -11,6 +11,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import api from "@/lib/axios";
+import { cachedGet, listOf } from "@/lib/cachedGet";
 
 
 /* ---------------- icon map (unchanged) ---------------- */
@@ -40,30 +41,11 @@ const CategoryBar = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const cacheKey = "categories_cache";
-
   const fetchCategories = useCallback(async () => {
     try {
       setLoading(true);
 
-      // ⚡ cache first (instant UI on revisit)
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        setCategories(JSON.parse(cached));
-        setLoading(false);
-        return;
-      }
-
-      const res = await api.get("/public/categories/read");
-
-      // ⚠️ safe parsing (handles different backend formats)
-      const result = res.data?.data ?? res.data ?? [];
-      const safe = Array.isArray(result) ? result : [];
-
-      setCategories(safe);
-
-      // 💾 cache
-      sessionStorage.setItem(cacheKey, JSON.stringify(safe));
+      setCategories(listOf(await cachedGet("/public/categories/read")));
     } catch (err) {
       console.error(err);
       setCategories([]);

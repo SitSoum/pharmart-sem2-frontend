@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import api from "@/lib/axios";
+import { cachedGet, listOf } from "@/lib/cachedGet";
 import { useEffect, useState } from "react";
 
 
@@ -74,8 +75,7 @@ export default function CategoryProduct() {
         setLoading(true);
 
         // 1️⃣ get categories
-        const catRes = await api.get("/public/categories/read");
-        const cats = catRes.data || [];
+        const cats = listOf(await cachedGet("/public/categories/read"));
 
         // 2️⃣ fetch products in parallel (FAST FIX)
         const enriched = await Promise.all(

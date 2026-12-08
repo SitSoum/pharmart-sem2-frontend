@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/BrowsePharmacies/ProductCard";
 import ReviewSection from "@/components/StoreDetail/StoreReviewSection";
 import { useEffect, useState } from "react";
-import api from "@/lib/axios"; // your axios instance
+import api from "@/lib/axios";
+import { cachedGet, listOf } from "@/lib/cachedGet"; // your axios instance
 import { useParams } from "next/navigation";
 import PharmacySkeleton from "@/components/StoreDetail/PharmacySkeleton";
 import {
@@ -128,9 +129,7 @@ const StoreDetailPage = () => {
     const fetchCategories = async () => {
       try {
         setLoadingCategories(true);
-        const res = await api.get("/public/categories/read");
-        console.log(res);
-        setCategories(res.data); // adjust if structure different
+        setCategories(listOf(await cachedGet("/public/categories/read")));
       } catch (err) {
         console.error("Failed to load categories", err);
       }

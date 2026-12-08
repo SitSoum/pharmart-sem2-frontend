@@ -13,6 +13,7 @@ import { HiOutlineClipboardList } from "react-icons/hi";
 import { LuUser, LuLogOut, LuChevronDown } from "react-icons/lu";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
+import { clearToken, getToken } from "@/lib/auth";
 import Swal from "sweetalert2";
 import { useAuth } from "@/context/AuthContext";
 
@@ -35,7 +36,7 @@ export function AccountDropdownMenu({ displayName, role }) {
 
     if (!result.isConfirmed) return;
 
-    const token = localStorage.getItem("token");
+    const token = getToken();
     
 
     try {
@@ -49,10 +50,7 @@ export function AccountDropdownMenu({ displayName, role }) {
     } catch (err) {
       console.error(err);
     } finally {
-      localStorage.removeItem("token");
-      localStorage.removeItem("role");
-      localStorage.removeItem("user");//for admin
-      document.cookie = "token=; Max-Age=0; path=/";
+      clearToken();
       setAuth(null);
       router.replace("/login");
       

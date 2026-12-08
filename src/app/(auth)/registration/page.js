@@ -4,6 +4,7 @@ import { Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import api from "@/lib/axios";
+import { setToken } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { GoogleLogin } from "@react-oauth/google";
 import { toast } from "react-hot-toast";
@@ -29,8 +30,7 @@ const RegistrationPage = () => {
 
         // Save Auth Credentials
         if (data.token) {
-          localStorage.setItem("token", data.token);
-          document.cookie = `token=${data.token}; path=/`;
+          setToken(data.token);
           await refreshAuth();
         }
 
@@ -46,9 +46,8 @@ const RegistrationPage = () => {
         }
 
         if (data.requires_role_selection || !data.user?.role) {
-          router.push(
-            `/registration/role-selection?google=1&id_token=${id_token}`,
-          );
+          sessionStorage.setItem("google_id_token", id_token);
+          router.push("/registration/role-selection?google=1");
           return data;
         }
 
@@ -62,8 +61,7 @@ const RegistrationPage = () => {
             router.push("/");
             router.refresh();
             break;
-        }
-        localStorage.setItem("role", data.user.role);
+        }
 
         return data; // This triggers the success message
       })(),

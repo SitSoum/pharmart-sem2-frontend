@@ -19,28 +19,7 @@ import { useCart } from "@/context/CartContext";
 const DesktopNav = ({ user, role, loading, displayName }) => {
   const pathname = usePathname();
 
-  const { cartCount, fetchCartCount } = useCart();
-
-    const [location, setLocation] = useState({
-      lat: null,
-      lng: null,
-    });
-  
-    useEffect(() => {
-      if (!navigator.geolocation) return;
-  
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          });
-        },
-        (err) => {
-          console.log("Location denied", err);
-        },
-      );
-    }, []);
+  const { cartCount } = useCart();
 
 
   const isCart = pathname.startsWith("/user/cart");
@@ -49,15 +28,6 @@ const DesktopNav = ({ user, role, loading, displayName }) => {
 
   const activeClass = "text-[#F06292]";
   const normalClass = "hover:text-[#F06292]";
-
-  // =========================
-  // fetch cart count
-  // =========================
-useEffect(() => {
-  if (role === "CUSTOMER") {
-    fetchCartCount();
-  }
-}, [role]);
 
   return (
     <nav className="hidden lg:flex gap-6 items-center text-[#4A5565] text-sm">

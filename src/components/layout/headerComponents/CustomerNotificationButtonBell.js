@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LuBell } from "react-icons/lu";
-import api from "@/lib/axios";
+import { useNotifications } from "@/hooks/useNotifications";
 
 const CustomerNotificationSkeleton = () => (
   <div className="p-3 animate-pulse">
@@ -14,107 +14,14 @@ const CustomerNotificationSkeleton = () => (
 const CustomerNotificationButtonBell = () => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  // Shared with this bell's other copy in the header: one poll, paused while the tab is hidden.
+  const { notifications, unreadCount, loadingList, open, markRead, markAllRead } =
+    useNotifications("CUSTOMER");
 
-  const [loadingList, setLoadingList] = useState(false);
-
-  // =========================
-  // FETCH NOTIFICATIONS
-  // =========================
-  const fetchNotifications = async () => {
-    try {
-      setLoadingList(true);
-
-      const res = await api.get("/notifications/filter");
-
-      setNotifications(res.data.data.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingList(false);
-    }
-  };
-
-  // =========================
-  // FETCH UNREAD COUNT
-  // =========================
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await api.get("/notifications/unread-count");
-      setUnreadCount(res.data.unread_count);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  useEffect(() => {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-    // not logged in → do nothing
-    if (!token) return;
-
-    fetchNotifications();
-    fetchUnreadCount();
-    
-        const interval = setInterval(() => {
-      fetchUnreadCount();
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // =========================
-  // TOGGLE
-  // =========================
+  // The list loads when the bell opens.
   const toggleDropdown = () => {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-    setIsOpen((prev) => {
-      const next = !prev;
-
-      // only fetch when opening AND logged in
-      if (next && token) {
-        fetchNotifications();
-        fetchUnreadCount();
-      }
-
-      return next;
-    });
-  };
-
-  // =========================
-  // MARK ONE READ
-  // =========================
-  const markRead = async (id) => {
-    try {
-      await api.put(`/notifications/${id}/read`);
-
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: 1 } : n)),
-      );
-
-      setUnreadCount((prev) => Math.max(prev - 1, 0));
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // =========================
-  // MARK ALL READ
-  // =========================
-  const markAllRead = async () => {
-    try {
-      await api.put("/notifications/read-all");
-
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: 1 })));
-
-      setUnreadCount(0);
-    } catch (err) {
-      console.error(err);
-    }
+    if (!isOpen) open();
+    setIsOpen(!isOpen);
   };
 
       const formatDate = (date) =>

@@ -30,7 +30,7 @@ export default function RootLayout({ children }) {
       >
         <AuthProvider>
           <CartProvider>
-          <GoogleOAuthProvider clientId="550867182044-9gkuh535go248jtahq7jt17t1bo6rf5b.apps.googleusercontent.com">
+          <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID}>
             <Toaster position="top-right" />
             <Header />
             {children}

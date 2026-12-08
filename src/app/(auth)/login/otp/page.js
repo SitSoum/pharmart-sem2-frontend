@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
+import { setToken } from "@/lib/auth";
 import toast from "react-hot-toast";
 
 export default function PhoneLoginOTP() {
@@ -78,8 +79,7 @@ export default function PhoneLoginOTP() {
       const data = res.data;
 
       // SAVE TOKEN
-      localStorage.setItem("token", data.token);
-      document.cookie = `token=${data.token}; path=/`;
+      setToken(data.token);
 
       const role = data.user?.role;
 

@@ -6,6 +6,7 @@ import { User2, Store } from "lucide-react";
 import Image from "next/image";
 import { FcGoogle } from "react-icons/fc";
 import api from "@/lib/axios";
+import { setToken } from "@/lib/auth";
 import { useSearchParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
@@ -15,8 +16,8 @@ const RoleSelectionPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const pendingToken = localStorage.getItem("pending_token");
-  const idToken = searchParams.get("id_token");
+  const pendingToken = typeof window !== "undefined" ? sessionStorage.getItem("pending_token") : null;
+  const idToken = typeof window !== "undefined" ? sessionStorage.getItem("google_id_token") : null;
   const isGoogle = searchParams.get("google") === "1";
 
   const handleContinue = async () => {
@@ -54,13 +55,12 @@ const RoleSelectionPageContent = () => {
           role: role,
         });
       }
-
-      console.log("res: ", res)
       const ownerId = res.data.data.owner?.id;
 
-      //  SAVE TOKEN
-      localStorage.setItem("token", res.data.data.token);
-      document.cookie = `token=${res.data.data.token}; path=/`;
+      //  SAVE TOKEN (the one-time registration tokens are spent now)
+      setToken(res.data.data.token);
+      sessionStorage.removeItem("pending_token");
+      sessionStorage.removeItem("google_id_token");
 
       const roleLower = role.toLowerCase();
 
@@ -68,10 +68,7 @@ const RoleSelectionPageContent = () => {
         router.push(`/registration/onboarding/${roleLower}?owner_id=${ownerId}`);
         return;
       }
-
-      // localStorage.removeItem("pending_token");
-       // REDIRECT
-      // localStorage.removeItem("pending_token");
+      // REDIRECT
       if (role === "OWNER") {
         router.push(`/registration/onboarding/owner?owner_id=${ownerId}`);
       } else {

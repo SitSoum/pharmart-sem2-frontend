@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import api from "@/lib/axios";
+import { clearToken, decodeJwt, getClaims, getToken, setToken } from "@/lib/auth";
 
 
 const AuthContext = createContext(null);
@@ -14,15 +15,9 @@ export function AuthProvider({ children }) {
   // FETCH AUTH
   // =========================
   const fetchAuth = async () => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("token")
-        : null;
-
-    const role =
-      typeof window !== "undefined"
-        ? localStorage.getItem("role")
-        : null;
+    const token = getToken();
+    // The role comes from the token itself, so every sign-in path (OTP, Google, admin) is covered.
+    const role = getClaims()?.role ?? null;
 
     if (!token) {
       setAuth(null);
@@ -66,41 +61,24 @@ export function AuthProvider({ children }) {
 // =========================
 if (res.data.role === "OWNER") {
 
-  const currentToken = localStorage.getItem("token");
+  const tokenStatus = decodeJwt(getToken())?.ekyc_status ?? null;
+  const dbStatus = res.data.profile?.status ?? null;
 
-  if (currentToken) {
-
-    const payload = JSON.parse(
-      atob(currentToken.split(".")[1])
-    );
-
-    const tokenStatus = payload.ekyc_status;
-    const dbStatus = res.data.profile?.status;
-
-    // status changed in DB
-    if (tokenStatus !== dbStatus) {
-
-      console.log("Refreshing token due to ekyc status change");
-
-      const refreshRes = await api.post("/refresh-token");
-
-      const newToken = refreshRes.data.token;
-
-      localStorage.setItem("token", newToken);
-
-      document.cookie = `token=${newToken}; path=/`;
-
-    }
+  // eKYC status changed in the database since this token was issued
+  if (tokenStatus !== dbStatus) {
+    const refreshRes = await api.post("/refresh-token");
+    setToken(refreshRes.data.token);
   }
 }
       }
     } catch (err) {
       console.error("Auth error:", err);
 
-      localStorage.removeItem("token");
-      localStorage.removeItem("role");
-
-      setAuth(null);
+      // Only an expired or rejected token signs the user out; a network error or a 500 keeps the session.
+      if (err.response?.status === 401) {
+        clearToken();
+        setAuth(null);
+      }
     } finally {
       setLoading(false);
     }

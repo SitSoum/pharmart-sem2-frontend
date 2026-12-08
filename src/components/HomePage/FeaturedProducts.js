@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import api from "@/lib/axios";
+import { cachedGet, listOf } from "@/lib/cachedGet";
 
 const FALLBACK_IMAGE = "/no-image.png";
 
@@ -62,30 +63,11 @@ const FeaturedProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // 🧠 cache to avoid refetch on re-mount (simple in-memory)
-  const cacheKey = "featured_products_cache";
-
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
 
-      // 🔥 check cache first
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        setProducts(JSON.parse(cached));
-        setLoading(false);
-        return;
-      }
-
-      const res = await api.get("/public/products/featured?limit=6");
-
-      const result = res.data?.data ?? res.data ?? [];
-      const safeData = Array.isArray(result) ? result : [];
-
-      setProducts(safeData);
-
-      // 💾 cache result
-      sessionStorage.setItem(cacheKey, JSON.stringify(safeData));
+      setProducts(listOf(await cachedGet("/public/products/featured?limit=6")));
     } catch (err) {
       console.error(err);
       setProducts([]);

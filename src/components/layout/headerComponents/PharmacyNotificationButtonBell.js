@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LuBell } from "react-icons/lu";
-import api from "@/lib/axios";
+import { useNotifications } from "@/hooks/useNotifications";
 
 const NotificationSkeleton = () => (
   <div className="animate-pulse border-b p-3">
@@ -14,174 +14,15 @@ const NotificationSkeleton = () => (
 const OwnerNotificationButtonBell = () => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const [notifications, setNotifications] = useState([]);
+  // Shared with this bell's other copy in the header: one poll, paused while the tab is hidden.
+  const { notifications, unreadCount, loadingList, open, markRead, markAllRead } =
+    useNotifications("OWNER");
 
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const [loadingList, setLoadingList] = useState(false);
-
-  // =========================
-  // FETCH NOTIFICATIONS
-  // =========================
-  const fetchNotifications = async () => {
-    try {
-      setLoadingList(true);
-
-      const res = await api.get("/owner/notifications");
-
-      setNotifications(
-  res.data?.notifications?.data ??
-  res.data?.data ??
-  []
-);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingList(false);
-    }
-  };
-
-  // =========================
-  // FETCH UNREAD COUNT
-  // =========================
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await api.get("/owner/notifications/unread-count");
-
-      //setUnreadCount(res.data.count || 0);
-      setUnreadCount(
-  res.data?.unread_count ??
-  res.data?.count ??
-  0
-);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // =========================
-  // INITIAL LOAD
-  // =========================
-  useEffect(() => {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-    if (!token) return;
-
-    fetchNotifications();
-    fetchUnreadCount();
-  }, []);
-
-  // =========================
-  // TOGGLE
-  // =========================
+  // The list loads when the bell opens.
   const toggleDropdown = () => {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-    setIsOpen((prev) => {
-      const next = !prev;
-
-      // if (next && token) {
-      //   fetchNotifications();
-      //   fetchUnreadCount();
-      // }
-      if (next && token) {
-  fetchUnreadCount();
-}
-
-      return next;
-    });
+    if (!isOpen) open();
+    setIsOpen(!isOpen);
   };
-
-  // =========================
-  // MARK ONE READ
-  // =========================
-  // const markRead = async (id) => {
-  //   try {
-  //     await api.post(`/owner/notifications/${id}/read`);
-
-  //     setNotifications((prev) =>
-  //       prev.map((n) =>
-  //         n.id === id
-  //           ? {
-  //               ...n,
-  //               is_read: true,
-  //             }
-  //           : n,
-  //       ),
-  //     );
-
-  //     setUnreadCount((prev) => Math.max(prev - 1, 0));
-  //   } catch (err) {
-  //     console.error(err);
-  //   }
-  // };
-  const markRead = async (id) => {
-  // optimistic update first
-  setNotifications((prev) =>
-    prev.map((n) =>
-      n.id === id ? { ...n, is_read: true } : n,
-    ),
-  );
-
-  setUnreadCount((prev) => Math.max(prev - 1, 0));
-
-  try {
-    await api.post(`/owner/notifications/${id}/read`);
-  } catch (err) {
-    console.error(err);
-    fetchNotifications(); // fallback
-    fetchUnreadCount();
-  }
-};
-
-  // =========================
-  // MARK ALL READ
-  // =========================
-  // const markAllRead = async () => {
-  //   try {
-  //     await api.post("/owner/notifications/read-all");
-
-  //     setNotifications((prev) =>
-  //       prev.map((n) => ({
-  //         ...n,
-  //         is_read: true,
-  //       })),
-  //     );
-
-  //     setUnreadCount(0);
-  //   } catch (err) {
-  //     console.error(err);
-  //   }
-  // };
-
-  const markAllRead = async () => {
-  setNotifications((prev) =>
-    prev.map((n) => ({ ...n, is_read: true })),
-  );
-
-  setUnreadCount(0);
-
-  try {
-    await api.post("/owner/notifications/read-all");
-  } catch (err) {
-    console.error(err);
-    fetchNotifications();
-    fetchUnreadCount();
-  }
-};
-
-  //update every 30 second
-  useEffect(() => {
-    fetchUnreadCount();
-
-    const interval = setInterval(() => {
-      fetchUnreadCount();
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, []);
 
     const formatDate = (date) =>
     date

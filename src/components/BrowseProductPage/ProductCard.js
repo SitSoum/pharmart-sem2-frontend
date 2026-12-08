@@ -4,6 +4,7 @@ import { Plus, Star } from "lucide-react";
 // import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/axios";
+import { getClaims } from "@/lib/auth";
 import toast from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 export default function ProductCard({ product }) {
@@ -15,7 +16,7 @@ export default function ProductCard({ product }) {
     e.preventDefault();
     e.stopPropagation();
 
-    const role = localStorage.getItem("role");
+    const role = getClaims()?.role;
   
 
     if (role !== "CUSTOMER") {

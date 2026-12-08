@@ -45,12 +45,7 @@ MobileNav.Menu = ({ isOpen, toggleMenu, role, displayName }) => {
   const normalClass = "hover:text-[#F06292] hover:bg-pink-50";
   const visible = isOpen ? "block" : "hidden";
 
-  const { cartCount, fetchCartCount } = useCart();
-  useEffect(() => {
-    if (role === "CUSTOMER") {
-      fetchCartCount();
-    }
-  }, [role]);
+  const { cartCount } = useCart();
   return (
     <div
       className={`${visible} lg:hidden bg-white border-t border-gray-100 animate-in slide-in-from-top duration-300`}
