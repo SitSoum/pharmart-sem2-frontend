@@ -22,7 +22,7 @@ const NextStep = ({ icon, text }) => {
   );
 };
 
-export function PharmacyRegistrationSuccessStep() {
+export function PharmacyRegistrationSuccessStep({ showDashboardLink = true }) {
   const router = useRouter();
 
   return (
@@ -64,18 +64,19 @@ export function PharmacyRegistrationSuccessStep() {
           </ul>
         </div>
 
-        {/* BUTTON */}
-        <button
-          onClick={() => router.push("/owner/dashboard")}
-          className="
-            w-full py-3 rounded-xl
-            bg-[#F06292] text-white
-            font-bold hover:bg-pink-600
-            transition
-          "
-        >
-          Go to Dashboard
-        </button>
+        {showDashboardLink && (
+          <button
+            onClick={() => router.push("/owner/dashboard")}
+            className="
+              w-full py-3 rounded-xl
+              bg-[#F06292] text-white
+              font-bold hover:bg-pink-600
+              transition
+            "
+          >
+            Go to Dashboard
+          </button>
+        )}
       </div>
     </div>
   );

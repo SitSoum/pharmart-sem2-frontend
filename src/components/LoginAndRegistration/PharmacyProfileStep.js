@@ -1,15 +1,11 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import api from "@/lib/axios";
 
 import { Store } from "lucide-react";
 import { Input } from "../ui/input";
 import { StepActions } from "./StepActions";
 
-export function PharmacyProfileStep({ form, setForm, onSaved }) {
-  const searchParams = useSearchParams();
-  const ownerId = searchParams.get("owner_id");
-
+export function PharmacyProfileStep({ ownerId, form, setForm, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");

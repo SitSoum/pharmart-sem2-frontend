@@ -8,15 +8,9 @@ import { StepActions } from "./StepActions";
 
 import api from "@/lib/axios";
 
-import { useSearchParams } from "next/navigation";
-
 import Image from "next/image";
 
-export function SelfieStep({ file, setFile, done, onSaved, onRefresh, onBack }) {
-  const searchParams = useSearchParams();
-
-  const ownerId = searchParams.get("owner_id");
-
+export function SelfieStep({ ownerId, file, setFile, done, onSaved, onRefresh, onBack }) {
   const [preview, setPreview] = useState(null);
 
   const [existingSelfie, setExistingSelfie] = useState(null);

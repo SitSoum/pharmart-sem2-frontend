@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Upload, CheckCircle2, FileText } from "lucide-react";
 
@@ -23,10 +22,7 @@ const ID_SIDES = [
   { key: "id_back", label: "Back side" },
 ];
 
-export default function DocumentUploadFormStep({ files, setFiles, done, onSaved, onBack }) {
-  const searchParams = useSearchParams();
-  const ownerId = searchParams.get("owner_id");
-
+export default function DocumentUploadFormStep({ ownerId, files, setFiles, done, onSaved, onBack }) {
   const [existing, setExisting] = useState({});
   const [fetching, setFetching] = useState(true);
   const [saving, setSaving] = useState(false);

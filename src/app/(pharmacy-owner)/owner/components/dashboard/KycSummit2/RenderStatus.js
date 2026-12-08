@@ -13,7 +13,7 @@ export default function RenderStatus({ statusData }) {
           <CheckCircle2 className="text-green-600 mt-0.5" />
 
           <div>
-            <h3 className="font-semibold text-green-700">eKYC Approved</h3>
+            <h3 className="font-semibold text-green-700">eKYC approved</h3>
 
             <p className="text-sm text-green-600 mt-1">
               Your pharmacy verification has been approved.
@@ -21,7 +21,7 @@ export default function RenderStatus({ statusData }) {
 
             {statusData?.reviewed_at && (
               <p className="text-xs text-green-500 mt-2">
-                Reviewed at: {new Date(statusData.reviewed_at).toLocaleString()}
+                Reviewed {new Date(statusData.reviewed_at).toLocaleString()}
               </p>
             )}
           </div>
@@ -40,15 +40,15 @@ export default function RenderStatus({ statusData }) {
           <XCircle className="text-red-600 mt-0.5" />
 
           <div className="flex-1">
-            <h3 className="font-semibold text-red-700">eKYC Rejected</h3>
+            <h3 className="font-semibold text-red-700">Application not approved</h3>
 
             <p className="text-sm text-red-600 mt-1">
-              Your verification was rejected by admin.
+              Update the steps below and submit again.
             </p>
 
             {statusData?.review_message && (
-              <div className="mt-3 p-3 ">
-                <p className="text-xs text-gray-500 mb-1">Review Message</p>
+              <div className="mt-3 p-3 rounded-xl bg-white/70">
+                <p className="text-xs text-gray-500 mb-1">Admin note</p>
 
                 <p className="text-sm text-gray-700">
                   {statusData.review_message}
@@ -58,7 +58,7 @@ export default function RenderStatus({ statusData }) {
 
             {statusData?.reviewed_at && (
               <p className="text-xs text-red-500 mt-3">
-                Reviewed at: {new Date(statusData.reviewed_at).toLocaleString()}
+                Reviewed {new Date(statusData.reviewed_at).toLocaleString()}
               </p>
             )}
           </div>
@@ -77,15 +77,15 @@ export default function RenderStatus({ statusData }) {
           <Ban className="text-orange-600 mt-0.5" />
 
           <div className="flex-1">
-            <h3 className="font-semibold text-orange-700">Account Suspended</h3>
+            <h3 className="font-semibold text-orange-700">Account suspended</h3>
 
             <p className="text-sm text-orange-600 mt-1">
               Your pharmacy account has been suspended.
             </p>
 
             {statusData?.review_message && (
-              <div className="mt-3 p-3 rounded-xl ">
-                <p className="text-xs text-gray-500 mb-1">Suspension Reason</p>
+              <div className="mt-3 p-3 rounded-xl bg-white/70">
+                <p className="text-xs text-gray-500 mb-1">Reason</p>
 
                 <p className="text-sm text-gray-700">
                   {statusData.review_message}
@@ -95,7 +95,7 @@ export default function RenderStatus({ statusData }) {
 
             {statusData?.reviewed_at && (
               <p className="text-xs text-orange-500 mt-3">
-                Suspended at:{" "}
+                Suspended{" "}
                 {new Date(statusData.reviewed_at).toLocaleString()}
               </p>
             )}
@@ -115,7 +115,7 @@ export default function RenderStatus({ statusData }) {
           <Clock3 className="text-yellow-600 mt-0.5" />
 
           <div>
-            <h3 className="font-semibold text-yellow-700">Under Review</h3>
+            <h3 className="font-semibold text-yellow-700">Under review</h3>
 
             <p className="text-sm text-yellow-700 mt-1">
               Your eKYC submission is currently under review.
@@ -123,7 +123,7 @@ export default function RenderStatus({ statusData }) {
 
             {statusData?.submitted_at && (
               <p className="text-xs text-yellow-600 mt-2">
-                Submitted at:{" "}
+                Submitted{" "}
                 {new Date(statusData.submitted_at).toLocaleString()}
               </p>
             )}
@@ -149,7 +149,7 @@ export default function RenderStatus({ statusData }) {
 
             {statusData?.submitted_at && (
               <p className="text-xs text-blue-600 mt-2">
-                Submitted at:{" "}
+                Submitted{" "}
                 {new Date(statusData.submitted_at).toLocaleString()}
               </p>
             )}
