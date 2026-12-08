@@ -1,5 +1,4 @@
 import {
-  CheckCircle2,
   ChevronLeft,
   Store,
   FileText,
@@ -12,26 +11,27 @@ export function ReviewStep({
   onSubmit,
   formData = {},
   loading = false,
+  error = "",
 }) {
   const sections = [
     {
       id: "profile",
-      title: "Pharmacy Profile",
-      detail: formData?.profile ? "Profile completed" : "Not completed",
+      title: "Pharmacy profile",
+      detail: formData?.profile ? "Saved" : "Not completed",
       icon: Store,
       done: !!formData?.profile,
     },
     {
       id: "documents",
-      title: "Required Documents",
-      detail: formData?.documents ? "Documents uploaded" : "Documents missing",
+      title: "Documents",
+      detail: formData?.documents ? "Uploaded" : "Missing documents",
       icon: FileText,
       done: !!formData?.documents,
     },
     {
       id: "selfie",
-      title: "Selfie Verification",
-      detail: formData?.selfie ? "Selfie verified" : "Missing selfie",
+      title: "Selfie",
+      detail: formData?.selfie ? "Uploaded" : "Missing selfie",
       icon: Camera,
       done: !!formData?.selfie,
     },
@@ -43,11 +43,9 @@ export function ReviewStep({
     <div className="space-y-6">
       {/* HEADER */}
       <div>
-        <h2 className="text-xl font-bold text-slate-800">
-          Review Your Application
-        </h2>
-        <p className="text-xs text-slate-400">
-          Confirm all details before submitting
+        <h3 className="font-bold text-lg text-slate-800">Review and submit</h3>
+        <p className="text-sm text-slate-500">
+          An admin reviews your application, usually within 1 to 3 business days.
         </p>
       </div>
 
@@ -56,14 +54,14 @@ export function ReviewStep({
         {sections.map((section) => (
           <div
             key={section.id}
-            className="flex items-center justify-between p-4 bg-slate-50 border rounded-2xl"
+            className="flex items-center justify-between p-4 border border-gray-200 rounded-xl"
           >
             <div className="flex items-center gap-4">
               <div
                 className={`p-2 rounded-xl ${
                   section.done
-                    ? "bg-green-100 text-green-600"
-                    : "bg-slate-100 text-slate-400"
+                    ? "bg-green-50 text-green-600"
+                    : "bg-gray-100 text-slate-400"
                 }`}
               >
                 <section.icon size={20} />
@@ -78,8 +76,9 @@ export function ReviewStep({
             </div>
 
             <button
+              type="button"
               onClick={() => onEdit?.(section.id)}
-              className="text-[#F06292] text-xs font-bold hover:underline"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg text-[#F06292] hover:bg-pink-50"
             >
               Edit
             </button>
@@ -87,39 +86,34 @@ export function ReviewStep({
         ))}
       </div>
 
-      {/* TERMS */}
-      <div className="bg-pink-50 border border-pink-100 p-5 rounded-2xl">
-        <h4 className="text-sm font-bold text-slate-800 mb-2">
-          Before submitting:
-        </h4>
+      <p className="text-xs text-slate-500">
+        By submitting, you confirm the information is accurate, the documents
+        are valid, and you agree to the terms and conditions.
+      </p>
 
-        <ul className="text-xs text-slate-600 space-y-1">
-          <li>• Information must be accurate</li>
-          <li>• Documents must be valid</li>
-          <li>• You agree to terms & conditions</li>
-        </ul>
-      </div>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
 
-      {/* BUTTONS */}
-      <div className="flex gap-4 pt-4">
+      <div className="pt-6 border-t border-gray-100 flex items-center gap-3">
         <button
+          type="button"
           onClick={onBack}
-          className="px-6 py-3 border rounded-xl text-slate-500 font-bold"
+          disabled={loading}
+          className="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-gray-50 disabled:opacity-50 flex items-center"
         >
-          <ChevronLeft className="inline mr-1" size={18} />
+          <ChevronLeft size={16} className="mr-1" />
           Back
         </button>
-
         <button
+          type="button"
           onClick={onSubmit}
           disabled={!canSubmit || loading}
-          className={`flex-1 py-3 rounded-xl font-bold text-white transition-all ${
-            canSubmit && !loading
-              ? "bg-[#F06292] hover:bg-pink-600"
-              : "bg-pink-200 cursor-not-allowed"
-          }`}
+          className="ml-auto px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#F06292] hover:bg-pink-600 disabled:bg-pink-200 disabled:cursor-not-allowed transition"
         >
-          {loading ? "Submitting..." : "Submit eKYC Application"}
+          {loading ? "Submitting..." : "Submit application"}
         </button>
       </div>
     </div>

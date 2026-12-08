@@ -20,6 +20,9 @@ const BottomBar = ({ role, ekyc_status }) => {
 
   const isActive = (path) => pathname === path || pathname.startsWith(path);
 
+  // Onboarding has its own steps; the seller pages are not open yet.
+  if (pathname.startsWith("/registration/onboarding")) return null;
+
   return (
     <nav className="hidden lg:flex max-w-7xl gap-8 text-gray-700 text-sm px-6 py-2 border-t border-gray-50">
       {/* ================= CUSTOMER ================= */}

@@ -2,18 +2,17 @@
 
 import React, { useState, useRef, useEffect } from "react";
 
-import { Camera, Upload, CheckCircle2, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, XCircle } from "lucide-react";
 
-import { Button } from "../ui/button";
+import { StepActions } from "./StepActions";
 
 import api from "@/lib/axios";
 
 import { useSearchParams } from "next/navigation";
 
-import toast from "react-hot-toast";
 import Image from "next/image";
 
-export function SelfieStep({ file, setFile, onSaved }) {
+export function SelfieStep({ file, setFile, done, onSaved, onRefresh, onBack }) {
   const searchParams = useSearchParams();
 
   const ownerId = searchParams.get("owner_id");
@@ -26,6 +25,7 @@ export function SelfieStep({ file, setFile, onSaved }) {
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [error, setError] = useState("");
 
   const inputRef = useRef(null);
 
@@ -71,201 +71,163 @@ export function SelfieStep({ file, setFile, onSaved }) {
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0];
-
+    e.target.value = "";
     if (!selected) return;
-
+    if (selected.size > 5 * 1024 * 1024) {
+      setError("The photo must be 5 MB or smaller.");
+      return;
+    }
+    if (preview) URL.revokeObjectURL(preview);
+    setError("");
     setFile(selected);
-
     setPreview(URL.createObjectURL(selected));
-
     setResult(null);
   };
 
-  // -----------------------
-  // REMOVE / RETAKE
-  // -----------------------
+  // Undo a new pick: show the saved selfie again, if any.
   const handleRemove = () => {
+    if (preview) URL.revokeObjectURL(preview);
     setFile(null);
-
     setPreview(null);
   };
 
   // -----------------------
   // SAVE SELFIE + VERIFY
   // -----------------------
+  const isNew = file instanceof File;
+
   const handleSave = async () => {
+    // Nothing new and the saved selfie was already checked: just move on.
+    if (!isNew && done && result) {
+      await onSaved?.();
+      return;
+    }
+
+    setLoading(true);
+    setError("");
     try {
-      setLoading(true);
-
-      // upload selfie first
-      if (file instanceof File) {
+      if (isNew) {
         const formData = new FormData();
-
         formData.append("selfie", file);
-
-        await api.post(`/owners/${ownerId}/ekyc/selfie`, formData);
+        const up = await api.post(`/owners/${ownerId}/ekyc/selfie`, formData);
+        if (up.data?.selfie_url) {
+          setExistingSelfie(
+            `${process.env.NEXT_PUBLIC_STORAGE_URL}/storage/${up.data.selfie_url}`,
+          );
+        }
+        handleRemove();
       }
 
-      // run verification
       const res = await api.post(`/owners/${ownerId}/ekyc/step3`);
-
       setResult(res.data.result);
 
-      // refresh selfie
-      const selfieRes = await api.get(`/owners/${ownerId}/ekyc/selfie`);
-
-      if (selfieRes.data?.selfie_url) {
-        setExistingSelfie(
-          `${process.env.NEXT_PUBLIC_STORAGE_URL}/storage/${selfieRes.data.selfie_url}`,
-        );
+      // A match moves on; a mismatch stays here so the owner can retake the photo.
+      if (res.data.result?.passed) {
+        await onSaved?.();
+      } else {
+        await onRefresh?.();
       }
-
-      // refresh parent progress
-      if (onSaved) {
-        await onSaved();
-      }
-
-      toast.success("Selfie verification completed");
-
-      setFile(null);
     } catch (err) {
-      console.error(err);
-
-      toast.error("Verification failed");
+      const errors = err?.response?.data?.errors;
+      setError(
+        (errors && Object.values(errors)[0]?.[0]) ||
+          err?.response?.data?.message ||
+          "We could not check your selfie. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // -----------------------
-  // DISPLAY IMAGE
-  // -----------------------
   const displayImage = preview || existingSelfie;
 
   return (
     <div className="space-y-6">
       <input
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
+        capture="user"
         ref={inputRef}
         onChange={handleFileChange}
         className="hidden"
       />
 
-      {/* HEADER */}
-      <div>
-        <h3 className="font-bold text-lg">Selfie Verification</h3>
-
-        <p className="text-sm text-slate-500">
-          Upload and verify your identity
-        </p>
+      <div className="flex items-start gap-3">
+        <div className="p-2 bg-pink-50 rounded-lg text-[#F06292]">
+          <Camera size={20} />
+        </div>
+        <div>
+          <h3 className="font-bold text-lg">Selfie</h3>
+          <p className="text-sm text-slate-500">
+            We compare it with your ID card photo. Face the camera in good
+            light, without glasses or a hat.
+          </p>
+        </div>
       </div>
 
-      {/* SELFIE */}
       {fetching ? (
-        <div className="w-44 h-44 mx-auto rounded-full bg-gray-100 animate-pulse" />
+        <div className="w-40 h-40 mx-auto rounded-full bg-gray-100 animate-pulse" />
       ) : displayImage ? (
         <div className="space-y-4 text-center">
-          <div className="relative w-44 h-44 mx-auto rounded-full overflow-hidden border-4 border-pink-100">
-            <Image
-              src={displayImage}
-              alt="avatar"
-              fill
-              className="object-cover"
-              unoptimized
-            />
+          <div className="relative w-40 h-40 mx-auto rounded-full overflow-hidden border-4 border-pink-100">
+            <Image src={displayImage} alt="Your selfie" fill className="object-cover" unoptimized />
           </div>
-
-          <div className="flex justify-center gap-3">
-            {/* REPLACE */}
-            <Button variant="outline" onClick={handleCapture}>
-              Replace
-            </Button>
-
-            {/* REMOVE */}
+          <div className="flex justify-center gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleCapture}
+              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50"
+            >
+              Retake
+            </button>
             {preview && (
-              <Button
-                variant="ghost"
-                className="text-red-500"
+              <button
+                type="button"
+                disabled={loading}
                 onClick={handleRemove}
+                className="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-500 hover:bg-gray-50 disabled:opacity-50"
               >
-                Remove
-              </Button>
+                Undo
+              </button>
             )}
           </div>
         </div>
       ) : (
-        <div
-          className="
-            border-2 border-dashed
-            rounded-2xl p-10
-            text-center
-          "
+        <button
+          type="button"
+          onClick={handleCapture}
+          className="w-full border border-dashed border-gray-300 rounded-2xl p-10 text-center hover:border-[#F06292] hover:bg-pink-50/40 transition"
         >
-          <Camera
-            size={40}
-            className="
-              mx-auto mb-4
-              text-gray-300
-            "
-          />
-
-          <Button onClick={handleCapture}>
-            <Upload className="mr-2" size={16} />
-            Select Selfie
-          </Button>
-        </div>
+          <Camera size={36} className="mx-auto mb-3 text-gray-300" />
+          <span className="block text-sm font-medium text-slate-800">Take or upload a selfie</span>
+          <span className="block text-xs text-slate-500 mt-1">JPG, PNG or WebP, up to 5 MB</span>
+        </button>
       )}
 
-      {/* RESULT */}
-      {result && (
-        <div className="p-4 border rounded-xl text-center">
-          {result.passed ? (
-            <div
-              className="
-                text-green-600
-                flex flex-col items-center
-              "
-            >
-              <CheckCircle2 />
-
-              <p>Face matched successfully</p>
-            </div>
-          ) : (
-            <div
-              className="
-                text-red-500
-                flex flex-col items-center
-              "
-            >
-              <XCircle />
-
-              <p>Face mismatch</p>
-            </div>
-          )}
-
-          <p className="text-xs mt-2">
-            Score: {result.score} / Threshold: {result.threshold}
+      {result && !isNew && (
+        <div
+          className={`flex items-start gap-3 p-4 rounded-xl text-sm ${
+            result.passed ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"
+          }`}
+        >
+          {result.passed ? <CheckCircle2 size={18} className="shrink-0" /> : <XCircle size={18} className="shrink-0" />}
+          <p>
+            {result.passed
+              ? "Your selfie matches your ID card."
+              : "We couldn't match your selfie to your ID card. Retake it facing the camera in brighter light, or continue and an admin will check it by hand."}
           </p>
         </div>
       )}
 
-      {/* SAVE BUTTON */}
-      {displayImage && (
-        <div className="pt-4">
-          <Button
-            onClick={handleSave}
-            disabled={loading}
-            className="
-              w-full bg-[#F06292]
-              hover:bg-pink-600
-              text-white
-            "
-          >
-            {loading ? "Processing..." : "Save & Verify Selfie"}
-          </Button>
-        </div>
-      )}
+      <StepActions
+        onBack={onBack}
+        onNext={handleSave}
+        nextLabel={!isNew && done && result ? "Continue" : "Verify & continue"}
+        disabled={!displayImage}
+        busy={loading}
+        error={error}
+      />
     </div>
   );
 }
