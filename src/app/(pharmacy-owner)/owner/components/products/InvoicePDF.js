@@ -1,4 +1,5 @@
 import React from "react";
+import { label, money } from "./invoiceFormat";
 import {
   Document,
   Page,
@@ -66,13 +67,14 @@ export const styles = StyleSheet.create({
   },
 
   col1: { width: "40%" },
-  col2: { width: "15%" },
-  col3: { width: "20%" },
+  col2: { width: "15%", textAlign: "center" },
+  col3: { width: "20%", textAlign: "right" },
   col4: { width: "25%", textAlign: "right" },
 
   totalBox: {
     marginTop: 20,
-    width: 200,
+    // Spans the Price and Total columns, so the amounts end under the Total column.
+    width: "45%",
     marginLeft: "auto",
   },
 
@@ -149,7 +151,7 @@ export default function InvoicePDF({ order }) {
 
             {/* STATUS */}
             <Text style={styles.muted}>
-              Status: {order.status}
+              Status: {label(order.status)}
             </Text>
 
           </View>
@@ -173,10 +175,10 @@ export default function InvoicePDF({ order }) {
         <View style={styles.section}>
           <Text style={styles.bold}>Payment</Text>
             <Text style={styles.muted}>
-              Payment Method: {order.payment_method}
+              Payment Method: {label(order.payment_method)}
             </Text>
             <Text style={styles.muted}>
-              Payment Status: {order.payment_status}
+              Payment Status: {label(order.payment_status)}
             </Text>
 
         </View>
@@ -201,10 +203,10 @@ export default function InvoicePDF({ order }) {
                 {item.quantity}
               </Text>
               <Text style={styles.col3}>
-                ${item.unit_price}
+                {money(item.unit_price)}
               </Text>
               <Text style={styles.col4}>
-                ${item.line_total}
+                {money(item.line_total)}
               </Text>
             </View>
           ))}
@@ -216,18 +218,18 @@ export default function InvoicePDF({ order }) {
         <View style={styles.totalBox}>
           <View style={styles.row}>
             <Text>Subtotal</Text>
-            <Text>${order.amount}</Text>
+            <Text>{money(order.amount)}</Text>
           </View>
 
           <View style={styles.row}>
             <Text>Shipping</Text>
-            <Text>${order.delivery_fee || 0}</Text>
+            <Text>{money(order.delivery_fee)}</Text>
           </View>
 
           <View style={[styles.row, { marginTop: 6 }]}>
             <Text style={styles.bold}>Total</Text>
             <Text style={styles.bold}>
-              ${total}
+              {money(total)}
             </Text>
           </View>
         </View>

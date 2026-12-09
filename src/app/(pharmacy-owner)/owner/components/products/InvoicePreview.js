@@ -1,4 +1,5 @@
 import React from "react";
+import { label, money } from "./invoiceFormat";
 
 // =========================
 // SAFE DATE FORMATTER
@@ -59,7 +60,7 @@ export default function InvoicePreview({ order }) {
             Invoice Created: {formatDate(order?.invoice_created_at)}
           </p>
 
-          <p style={styles.muted}>Status: {order?.status}</p>
+          <p style={styles.muted}>Status: {label(order?.status)}</p>
         </div>
       </div>
 
@@ -75,10 +76,10 @@ export default function InvoicePreview({ order }) {
       <div style={styles.section}>
         <h3>PAYMENT</h3>
         <p style={styles.muted}>
-          Method: {order?.payment_method}
+          Method: {label(order?.payment_method)}
         </p>
         <p style={styles.muted}>
-          Status: {order?.payment_status}
+          Status: {label(order?.payment_status)}
         </p>
       </div>
 
@@ -86,21 +87,21 @@ export default function InvoicePreview({ order }) {
       <table style={styles.table}>
         <thead>
           <tr>
-            <th>Item</th>
-            <th>Qty</th>
-            <th>Price</th>
-            <th style={{ textAlign: "right" }}>Total</th>
+            <th style={{ ...styles.th, ...styles.col1 }}>Item</th>
+            <th style={{ ...styles.th, ...styles.col2 }}>Qty</th>
+            <th style={{ ...styles.th, ...styles.col3 }}>Price</th>
+            <th style={{ ...styles.th, ...styles.col4 }}>Total</th>
           </tr>
         </thead>
 
         <tbody>
           {items.map((item, i) => (
             <tr key={i}>
-              <td>{item.name}</td>
-              <td>{item.quantity}</td>
-              <td>${item.unit_price}</td>
-              <td style={{ textAlign: "right" }}>
-                ${item.line_total}
+              <td style={{ ...styles.td, ...styles.col1 }}>{item.name}</td>
+              <td style={{ ...styles.td, ...styles.col2 }}>{item.quantity}</td>
+              <td style={{ ...styles.td, ...styles.col3 }}>{money(item.unit_price)}</td>
+              <td style={{ ...styles.td, ...styles.col4 }}>
+                {money(item.line_total)}
               </td>
             </tr>
           ))}
@@ -111,17 +112,17 @@ export default function InvoicePreview({ order }) {
       <div style={styles.totalBox}>
         <div style={styles.row}>
           <span>Subtotal</span>
-          <span>${order?.amount}</span>
+          <span>{money(order?.amount)}</span>
         </div>
 
         <div style={styles.row}>
           <span>Shipping</span>
-          <span>${order?.delivery_fee || 0}</span>
+          <span>{money(order?.delivery_fee)}</span>
         </div>
 
         <div style={{ ...styles.row, fontWeight: "bold" }}>
           <span>Total</span>
-          <span>${total}</span>
+          <span>{money(total)}</span>
         </div>
       </div>
 
@@ -189,6 +190,14 @@ const styles = {
     marginTop: "10px",
   },
 
+  // Same column widths as the PDF: text on the left, the count centered, money on the right.
+  th: { padding: "8px 0", borderBottom: "1px solid #E5E7EB", fontWeight: "bold" },
+  td: { padding: "8px 0", borderBottom: "1px solid #F3F4F6" },
+  col1: { width: "40%", textAlign: "left" },
+  col2: { width: "15%", textAlign: "center" },
+  col3: { width: "20%", textAlign: "right" },
+  col4: { width: "25%", textAlign: "right" },
+
   row: {
     display: "flex",
     justifyContent: "space-between",
@@ -197,7 +206,8 @@ const styles = {
 
   totalBox: {
     marginTop: "20px",
-    width: "300px",
+    // Spans the Price and Total columns, so the amounts end under the Total column.
+    width: "45%",
     marginLeft: "auto",
   },
 

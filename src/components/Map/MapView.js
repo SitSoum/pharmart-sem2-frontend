@@ -107,6 +107,8 @@ export default function MapView({
   handlers.current = { onReady, onMoveStart, onMoveEnd, onRoute, onMarkerOpen };
 
   const [styleReady, setStyleReady] = useState(false);
+  // The style paints a plain beige background before the street tiles arrive; a placeholder covers it until then.
+  const [tilesReady, setTilesReady] = useState(false);
   const [tracking, setTracking] = useState(locate === "auto");
   const [userPoint, setUserPoint] = useState(null);
   const wantsFly = useRef(locate === "auto" && flyToUser);
@@ -134,6 +136,7 @@ export default function MapView({
       setStyleReady(true);
       handlers.current.onReady?.(map);
     });
+    map.once("idle", () => setTilesReady(true));
     map.on("movestart", () => handlers.current.onMoveStart?.());
     map.on("moveend", () => {
       const c = map.getCenter();
@@ -286,6 +289,12 @@ export default function MapView({
     <div className={`relative overflow-hidden bg-slate-100 ${className}`}>
       {/* MapLibre makes this element position: relative, so it is sized by height, not inset. */}
       <div ref={containerRef} className="h-full w-full" />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-[5] bg-slate-100 transition-opacity duration-300 motion-reduce:transition-none ${
+          tilesReady ? "opacity-0" : "animate-pulse opacity-100 motion-reduce:animate-none"
+        }`}
+      />
       {!interactive && (
         <span className="pointer-events-none absolute bottom-0 left-0 z-10 rounded-tr-md bg-white/80 px-1.5 py-0.5 text-[10px] text-slate-600">
           OpenFreeMap · © OpenStreetMap
