@@ -1,5 +1,5 @@
 import { Bell } from "lucide-react"
-export function NotificationSetting({ lowStockEmail, onToggleLowStock, saving }){
+export function NotificationSetting({ newOrderEmail, onToggleNewOrder, lowStockEmail, onToggleLowStock, saving }){
     return (
                   <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
 
@@ -28,8 +28,16 @@ export function NotificationSetting({ lowStockEmail, onToggleLowStock, saving })
                   </p>
                 </div>
 
-                <button className="relative h-6 w-11 rounded-full bg-pink-500">
-                  <span className="absolute right-1 top-1 h-4 w-4 rounded-full bg-white" />
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={newOrderEmail}
+                  aria-label="Email notifications for new orders"
+                  onClick={onToggleNewOrder}
+                  disabled={saving}
+                  className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-60 ${newOrderEmail ? "bg-pink-500" : "bg-gray-200"}`}
+                >
+                  <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${newOrderEmail ? "left-6" : "left-1"}`} />
                 </button>
               </div>
 

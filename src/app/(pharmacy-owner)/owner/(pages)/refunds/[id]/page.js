@@ -29,6 +29,7 @@ export default function RefundDetail() {
 const [inspectionNote, setInspectionNote] = useState("");
 const [previewImage, setPreviewImage] = useState(null);
 const [uploading, setUploading] = useState(false);
+const [restock, setRestock] = useState(false);
 
   useEffect(() => {
     if (!refundId) return;
@@ -47,10 +48,10 @@ const [uploading, setUploading] = useState(false);
     fetchRefund();
   }, [refundId]);
 
-  const runAction = async (url, message) => {
+  const runAction = async (url, message, body) => {
     try {
       setLoading(true);
-      await api.put(url);
+      await api.put(url, body);
       toast.success(message);
 
       const res = await api.get(`/owner/refunds/${refundId}`);
@@ -190,12 +191,23 @@ const [uploading, setUploading] = useState(false);
 
             {s === "returning" && (
               <button
-                onClick={() => runAction(`/owner/refunds/${refund.id}/verify`, "Verified")}
+                onClick={() => runAction(`/owner/refunds/${refund.id}/verify`, restock ? "Verified, items back in stock" : "Verified", { restock })}
                 disabled={!inspected}
                 className="bg-cyan-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShieldCheck size={16} /> Verify
               </button>
+            )}
+            {s === "returning" && inspected && (
+              <label className="flex items-center gap-2 text-sm text-gray-700 self-center">
+                <input
+                  type="checkbox"
+                  checked={restock}
+                  onChange={(e) => setRestock(e.target.checked)}
+                  className="h-4 w-4 accent-cyan-600"
+                />
+                Put the returned items back in stock
+              </label>
             )}
             {s === "returning" && !inspected && (
               <p className="text-sm text-gray-500 self-center">

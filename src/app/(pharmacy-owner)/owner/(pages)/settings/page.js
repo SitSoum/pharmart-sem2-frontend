@@ -211,14 +211,16 @@ export default function SettingPage() {
     }
   };
 
-  // Turns the low-stock email on or off; the in-app alert always shows.
-  const toggleLowStockEmail = async () => {
-    const next = setting.low_stock_alert > 0 ? 0 : 1;
+  // Turns one notification email on or off; the in-app notification always shows.
+  // field is "notification_enabled" (new orders) or "low_stock_alert" (low stock).
+  const toggleEmail = async (field, label) => {
+    const on = field === "low_stock_alert" ? setting.low_stock_alert > 0 : setting.notification_enabled !== false;
+    const next = field === "low_stock_alert" ? (on ? 0 : 1) : !on;
     setSavingAlert(true);
     try {
-      await api.post("/owner/setting/updateSetting", { low_stock_alert: next });
-      setSetting((prev) => ({ ...prev, low_stock_alert: next }));
-      toast.success(next ? "Low stock emails on" : "Low stock emails off");
+      await api.post("/owner/setting/updateSetting", { [field]: next });
+      setSetting((prev) => ({ ...prev, [field]: next }));
+      toast.success(`${label} emails ${on ? "off" : "on"}`);
     } catch (err) {
       console.error(err);
       toast.error("Failed to update notification setting");
@@ -310,8 +312,10 @@ export default function SettingPage() {
 
         {/* Notifications */}
         <NotificationSetting
+          newOrderEmail={setting.notification_enabled !== false}
+          onToggleNewOrder={() => toggleEmail("notification_enabled", "New order")}
           lowStockEmail={setting.low_stock_alert > 0}
-          onToggleLowStock={toggleLowStockEmail}
+          onToggleLowStock={() => toggleEmail("low_stock_alert", "Low stock")}
           saving={savingAlert}
         />
       </div>
