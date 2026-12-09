@@ -90,7 +90,13 @@ export async function proxy(request) {
   if (!area) return NextResponse.next();
 
   if (!claims) return toLogin(request);
-  if (!isOnboarded(claims)) return NextResponse.redirect(new URL("/registration", request.url));
+  // Not onboarded yet. Customers finish on their account page, and saving it does not issue a
+  // new token, so this claim can be stale for them: let them through; the header sends a
+  // customer who has not finished to /user/account using the live account data. Owners get a
+  // new token when they submit eKYC; "/" lets the header open their onboarding steps.
+  if (!isOnboarded(claims) && claims.role !== "CUSTOMER") {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
   if (claims.role !== area.role) return NextResponse.redirect(new URL(homeFor(claims.role), request.url));
 
   // An owner whose eKYC is not approved can only open the dashboard, which shows the eKYC steps.

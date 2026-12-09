@@ -126,6 +126,10 @@ const [uploading, setUploading] = useState(false);
   };
 
   const s = refund.status;
+  // The API verifies a return only after the inspection note and photos are in, and cancels a
+  // refund only before the items are sent back.
+  const inspected = Boolean(refund.inspection_note) && (evidence.inspection?.length || 0) > 0;
+  const canCancel = s === "requested" || s === "approved";
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -187,22 +191,32 @@ const [uploading, setUploading] = useState(false);
             {s === "returning" && (
               <button
                 onClick={() => runAction(`/owner/refunds/${refund.id}/verify`, "Verified")}
-                className="bg-cyan-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+                disabled={!inspected}
+                className="bg-cyan-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShieldCheck size={16} /> Verify
               </button>
             )}
+            {s === "returning" && !inspected && (
+              <p className="text-sm text-gray-500 self-center">
+                Upload the inspection note and photos below first.
+              </p>
+            )}
 
             {s === "verified" && (
               <button
-                onClick={() => runAction(`/owner/refunds/${refund.id}/complete`, "Refunded")}
+                onClick={() => {
+                  if (window.confirm(`Send $${refund.refund_amount} back to the customer's card? This cannot be undone.`)) {
+                    runAction(`/owner/refunds/${refund.id}/complete`, "Refunded");
+                  }
+                }}
                 className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
               >
                 <Banknote size={16} /> Refund
               </button>
             )}
 
-            {s !== "refunded" && s !== "canceled" && (
+            {canCancel && (
               <button
                 onClick={() => runAction(`/owner/refunds/${refund.id}/cancel`, "Canceled")}
                 className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"

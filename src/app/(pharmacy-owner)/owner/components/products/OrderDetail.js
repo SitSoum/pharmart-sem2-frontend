@@ -128,7 +128,7 @@ export default function OrderDetail({ order, onBack }) {
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
             <h1 className="text-4xl font-bold text-gray-800">
-              {order.order_id}
+              {order.order_number || order.order_id}
             </h1>
 
             <p className="mt-2 text-gray-400">{order.date}</p>

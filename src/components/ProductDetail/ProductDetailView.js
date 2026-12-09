@@ -16,16 +16,18 @@ import {
   Info,
   AlertTriangle,
   Check,
-  Star,
 } from "lucide-react";
 import { SignInModal } from "@/components/SignInModal";
 import { useAuth } from "@/context/AuthContext";
+import PharmacyMap from "@/components/Map/PharmacyMap";
 import BottomDetail from "@/components/ProductDetail/BottomDetail";
 import PackageSelection from "@/components/ProductDetail/PackageSelection";
 import QuantityInput from "@/components/ProductDetail/QuantityInput";
 import { BiRightArrow } from "react-icons/bi";
 import toast from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
+import ProductReviews from "@/components/ProductDetail/ProductReviews";
+import { hasValue, isExpired, renderStars } from "@/components/ProductDetail/productHelpers";
 // ProductDetailView is the one product page. It is reached two ways:
 // /products/detail/{id} (from the product list) and /stores/detail/{store}/product-detail/{id}
 // (from a pharmacy's page). storeId is set for the second; the breadcrumb then leads back up
@@ -304,9 +306,11 @@ export default function ProductDetailView({ storeId = null }) {
             {product.name}
           </h1>
 
-          <p className="text-slate-400 mb-8 font-medium">
-            Generic: {product.generic_name}
-          </p>
+          {hasValue(product.generic_name) && (
+            <p className="text-slate-400 mb-8 font-medium">
+              Generic: {product.generic_name}
+            </p>
+          )}
 
           {product?.review_count > 0 ? (
             <div className="flex items-center gap-2 mb-6">
@@ -331,19 +335,23 @@ export default function ProductDetailView({ storeId = null }) {
 
           {/* META GRID (UNCHANGED STYLE) */}
           <div className="grid grid-cols-2 gap-y-6 gap-x-12 mb-8">
-            <div>
-              <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">
-                Strength
-              </p>
-              <p className="text-slate-700 font-semibold">{product.strength}</p>
-            </div>
+            {hasValue(product.strength) && (
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">
+                  Strength
+                </p>
+                <p className="text-slate-700 font-semibold">{product.strength}</p>
+              </div>
+            )}
 
-            <div>
-              <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">
-                Form
-              </p>
-              <p className="text-slate-700 font-semibold">{product.form}</p>
-            </div>
+            {hasValue(product.form) && (
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">
+                  Form
+                </p>
+                <p className="text-slate-700 font-semibold">{product.form}</p>
+              </div>
+            )}
 
             <div>
               <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">
@@ -374,6 +382,8 @@ export default function ProductDetailView({ storeId = null }) {
               {pharmacyCard}
             </Link>
           )}
+          <PharmacyMap className="h-36 -mt-4 mb-8" latitude={product.pharmacy_latitude}
+            longitude={product.pharmacy_longitude} name={product.pharmacy} />
 
           {/* PACKAGES */}
           <PackageSelection
@@ -382,13 +392,22 @@ export default function ProductDetailView({ storeId = null }) {
             setSelectedPackage={setSelectedPackage}
           />
 
-          {selectedPackage?.stock_quantity <= 0 && (
+          {isExpired(product) && (
+            <div className="flex items-center gap-2 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl p-4 mb-4">
+              <AlertTriangle size={16} />
+              This product has passed its expiry date and can&apos;t be bought.
+            </div>
+          )}
+
+          {!isExpired(product) && selectedPackage?.stock_quantity <= 0 && (
             <div className="flex items-center gap-2 text-red-500 text-sm mb-4">
               <AlertTriangle size={16} />
               Out of stock
             </div>
           )}
 
+          {!isExpired(product) && (
+          <>
           {/* QUANTITY */}
           <QuantityInput
             quantityInput={quantityInput}
@@ -438,6 +457,8 @@ export default function ProductDetailView({ storeId = null }) {
               Buy Now
             </button>
           </div>
+          </>
+          )}
         </div>
       </section>
 
@@ -454,43 +475,7 @@ export default function ProductDetailView({ storeId = null }) {
 
       <SignInModal isOpen={showModal} onOpenChange={setShowModal} />
 
-      {product.reviews.map((r, i) => (
-        <div
-          key={`${r.id || i}`}
-          className="flex gap-3 py-4 px-4 border-b border-gray-100"
-        >
-          {/* Avatar */}
-          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500">
-            {r.customer_name?.charAt(0) || "U"}
-          </div>
-
-          {/* Content */}
-          <div className="flex-1">
-            {/* Header */}
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-semibold text-gray-800">
-                {r.customer_name || "Anonymous"}
-              </span>
-
-              <div className="flex items-center">
-                {renderStars(product.average_rating)}
-              </div>
-
-              {/* Time */}
-              {r.created_at && (
-                <span className="text-gray-400 text-xs">
-                  • {new Date(r.created_at).toLocaleDateString()}
-                </span>
-              )}
-            </div>
-
-            {/* Comment */}
-            <p className="text-sm text-gray-700 mt-1 leading-relaxed">
-              {r.review}
-            </p>
-          </div>
-        </div>
-      ))}
+      <ProductReviews reviews={product.reviews} />
     </main>
   );
 }
@@ -507,24 +492,3 @@ const Skeleton = () => (
     </div>
   </div>
 );
-
-const renderStars = (rating = 0) => {
-  return [1, 2, 3, 4, 5].map((i) => {
-    const isFilled = i <= Math.floor(rating);
-    const isHalf = i - rating <= 0.5 && i > rating;
-
-    return (
-      <Star
-        key={i}
-        size={18}
-        className={`${
-          isFilled
-            ? "text-yellow-400 fill-yellow-400"
-            : isHalf
-              ? "text-yellow-400 fill-yellow-200"
-              : "text-gray-300"
-        }`}
-      />
-    );
-  });
-};

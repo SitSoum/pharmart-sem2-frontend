@@ -14,6 +14,7 @@ import {
   ClipboardListIcon,
   Warehouse,
   Settings,
+  Boxes,
 } from "lucide-react";
 import { AccountDropdownMenu } from "../AccountMenu";
 import { LuShoppingCart } from "react-icons/lu";
@@ -163,6 +164,12 @@ MobileNav.Menu = ({ isOpen, toggleMenu, role, displayName }) => {
               className="p-2 rounded-lg flex items-center gap-2 hover:text-[#F06292] hover:bg-pink-50"
             >
               <Package /> Products
+            </Link>
+            <Link
+              href="/owner/stock"
+              className="p-2 rounded-lg flex items-center gap-2 hover:text-[#F06292] hover:bg-pink-50"
+            >
+              <Boxes /> Stock
             </Link>
             <Link
               href="/owner/orders"

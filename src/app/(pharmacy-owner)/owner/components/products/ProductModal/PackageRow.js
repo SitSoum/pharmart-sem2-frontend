@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { TrashIcon } from "lucide-react";
 import { Field } from "./Field";
 import { Input } from "./Input";
@@ -107,8 +108,18 @@ export const PackageRow = ({
           </div>
         </Field>
 
-        {/* STOCK */}
-        <Field label="Stock Quantity" required>
+        {/* STOCK: typed once for a new package; after that it changes on the Stock page */}
+        {pkg.id ? (
+          <Field label="Stock Quantity">
+            <div className="h-10 flex items-center justify-between px-3 rounded-xl border border-slate-200 bg-white text-sm">
+              <span className="font-semibold text-slate-700">{pkg.stock_quantity ?? 0}</span>
+              <Link href="/owner/stock" className="text-xs font-medium text-rose-500 hover:underline">
+                Change on Stock page
+              </Link>
+            </div>
+          </Field>
+        ) : (
+        <Field label="Opening Stock" required>
           <Input
             type="number"
             min="0"
@@ -130,6 +141,7 @@ export const PackageRow = ({
             }}
           />
         </Field>
+        )}
       </div>
 
       {/* LOW STOCK */}

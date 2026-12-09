@@ -2,7 +2,11 @@ import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 
-const OrderSuccess = () => {
+// ?payment=online after a card payment, pay_at_shop when the customer pays at the pharmacy.
+const OrderSuccess = async ({ searchParams }) => {
+  const { payment } = await searchParams;
+  const paidByCard = payment === "online";
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-[#fcfdfe] px-4 text-center">
       <div className="max-w-xl animate-in fade-in zoom-in duration-500">
@@ -25,10 +29,12 @@ const OrderSuccess = () => {
           </h1>
           <div className="space-y-2">
             <p className="text-slate-500 font-medium">
-              Payment processed via Stripe. Your order is now pending seller confirmation.
+              {paidByCard
+                ? "Your card payment went through. The pharmacy will confirm your order next."
+                : "You'll pay at the pharmacy. The pharmacy will confirm your order next."}
             </p>
             <p className="text-gray-400 text-sm">
-              You'll receive a notification when the seller confirms your order.
+              You&apos;ll receive a notification when the seller confirms your order.
             </p>
           </div>
         </header>
@@ -42,7 +48,7 @@ const OrderSuccess = () => {
             View My Orders
           </Link>
           <Link 
-            href="/user/products" 
+            href="/products"
             className="w-full sm:w-auto bg-white hover:bg-gray-50 text-slate-600 font-semibold px-10 py-3.5 rounded-2xl border border-gray-100 transition-all"
           >
             Continue Shopping

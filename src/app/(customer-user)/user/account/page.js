@@ -2,7 +2,6 @@
 import React from "react";
 
 import PersonalInfoSection from "@/components/Account/PersonalInfoSection";
-import NotificationPreferencesSection from "@/components/Account/NotificationPreferencesSection";
 import DeliveryAddressesSection from "@/components/Account/DeliveryAddressesSection";
 
 const AccountPage = () => {
@@ -19,7 +18,6 @@ const AccountPage = () => {
 
         <PersonalInfoSection />
         <DeliveryAddressesSection />
-        <NotificationPreferencesSection />
       </div>
     </main>
   );

@@ -20,6 +20,7 @@ import InvoiceModal from "../../../components/products/InvoiceModal";
 import api from "@/lib/axios";
 import Link from "next/link";
 import OrderProgress from "../../../components/orders/OrderProgressSteps";
+import DeliveryRouteMap from "../../../components/orders/DeliveryRouteMap";
 
 export default function OrderDetail() {
   const params = useParams();
@@ -78,16 +79,23 @@ export default function OrderDetail() {
 
   const isDeliveryType = order.fulfillment_method?.toLowerCase() === "delivery";
   const isPickupType = order.fulfillment_method?.toLowerCase() === "pickup";
+  const paymentStatus = { refunded: "Refunded", partially_refunded: "Partly refunded" }[order.payment_status] || order.payment_status;
 
   // Action Logic
   const canAccept = isPending;
   const canDecline = isPending;
   const canMarkReady = isConfirmed;
   const canStartDelivery = false;
+  // The pharmacy marked its side done; the order completes when the customer confirms.
+  const awaitingCustomer = Boolean(order.awaiting_customer_confirmation);
   const canComplete =
-    (isDelivering && isDeliveryType) ||
-    (isReady && isPickupType) ||
-    order.can_complete;
+    !awaitingCustomer &&
+    ((isDelivering && isDeliveryType) ||
+      (isReady && isPickupType) ||
+      order.can_complete);
+  const paymentLabel =
+    { pay_at_shop: "Pay at shop", online: "Card" }[order.payment_method] ||
+    order.payment_method;
 
   // =========================
   // ACTIONS
@@ -149,7 +157,7 @@ export default function OrderDetail() {
               className="group-hover:-translate-x-1 transition-transform"
             />
             <span className="font-semibold text-sm uppercase tracking-wider">
-              Back to Dashboard
+              Back to orders
             </span>
           </Link>
 
@@ -170,14 +178,9 @@ export default function OrderDetail() {
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
                 <div>
                   <div className="flex flex-wrap items-center gap-3 mb-2">
-                    <div className="flex flex-col justify-items-start">
-                      <h1 className="text-3xl font-black text-gray-900 tracking-tight">
-                        ID: {order.order_id}
-                      </h1>
-                      <h1 className="text-3xl font-black text-gray-900 tracking-tight">
-                        NO# {order.order_number}
-                      </h1>
-                    </div>
+                    <h1 className="text-2xl font-black text-gray-900 tracking-tight break-all">
+                      {order.order_number}
+                    </h1>
 
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusStyles()}`}
@@ -190,7 +193,7 @@ export default function OrderDetail() {
                       <Calendar size={14} /> {formatDate(order.created_at) || "Just now"}
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <Clock size={14} /> <b>Payment:</b> {order.payment_status}
+                      <Clock size={14} /> <b>Payment:</b> {paymentStatus}
                     </span>
                   </div>
                 </div>
@@ -244,6 +247,11 @@ export default function OrderDetail() {
                     >
                       {isPickupType ? "Complete Pickup" : "Mark Delivered"}
                     </button>
+                  )}
+                  {awaitingCustomer && (
+                    <p className="text-sm text-gray-500 max-w-xs">
+                      Waiting for the customer to confirm they received it.
+                    </p>
                   )}
                 </div>
               </div>
@@ -302,10 +310,10 @@ export default function OrderDetail() {
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-gray-900">
-                        ${item.line_total}
+                        ${Number(item.line_total || 0).toFixed(2)}
                       </p>
                       <p className="text-xs text-gray-400">
-                        ${item.unit_price}/unit
+                        ${Number(item.unit_price || 0).toFixed(2)}/unit
                       </p>
                     </div>
                   </div>
@@ -314,16 +322,16 @@ export default function OrderDetail() {
               <div className="bg-[#fcfcfd] p-6 border-t border-gray-50 space-y-3">
                 <div className="flex justify-between text-sm text-gray-500 font-medium">
                   <span>Subtotal</span>
-                  <span>${order.amount}</span>
+                  <span>${Number(order.amount || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-gray-500 font-medium">
                   <span>Delivery Fee</span>
-                  <span>${order.delivery_fee}</span>
+                  <span>${Number(order.delivery_fee || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between pt-3 border-t border-gray-100">
                   <span className="font-bold text-gray-900">Grand Total</span>
                   <span className="text-2xl font-black text-pink-600">
-                    ${total}
+                    ${total.toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -395,6 +403,7 @@ export default function OrderDetail() {
                     </p>
                   </div>
                 </div>
+                <DeliveryRouteMap order={order} />
                 <div className="flex items-start gap-3">
                   <div className="p-2 bg-blue-50 rounded-lg text-blue-500">
                     <CreditCard size={16} />
@@ -404,7 +413,7 @@ export default function OrderDetail() {
                       Payment
                     </p>
                     <p className="text-sm text-gray-700 capitalize font-medium">
-                      {order.payment_method} — {order.payment_status}
+                      {paymentLabel} — {paymentStatus}
                     </p>
                   </div>
                 </div>

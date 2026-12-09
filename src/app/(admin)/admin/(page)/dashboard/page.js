@@ -213,7 +213,7 @@ export default function Dashboard() {
         <div className="mb-8">
           <Banner
             loadingCount={loadingCount}
-            pendingCount={(counts?.pending || 0) + (counts?.submitted || 0)}
+            pendingCount={counts?.awaiting_review ?? 0}
             onReviewClick={handleReviewClick}
           />
         </div>

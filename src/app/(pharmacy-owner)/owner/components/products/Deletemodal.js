@@ -9,7 +9,7 @@ const DeleteModal = ({ onConfirm, onCancel }) => (
     <div className="relative bg-white rounded-2xl shadow-xl px-6 py-6 w-80 mx-4">
       <h2 className="text-lg font-bold text-slate-900 mb-2">Delete Product?</h2>
       <p className="text-sm text-slate-500 mb-6 leading-relaxed">
-        This product will be deactivated and hidden from customers. This action can be reversed later.
+        Customers will no longer see or buy it, and it leaves this list. Past orders and reviews keep it.
       </p>
       <div className="flex gap-3">
         <button

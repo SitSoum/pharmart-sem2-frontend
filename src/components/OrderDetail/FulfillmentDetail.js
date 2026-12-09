@@ -1,5 +1,7 @@
 import React from "react";
 import { Truck, Store } from "lucide-react";
+import MapPreview from "@/components/Map/MapPreview";
+import { toPoint } from "@/lib/geo";
 
 const normalizeType = (type) => {
   if (!type) return "";
@@ -13,7 +15,18 @@ const normalizeType = (type) => {
   return map[type.toLowerCase()] || type;
 };
 
-const FulfillmentDetail = ({ orderFulfillment }) => {
+// The order's map: the pharmacy, and for a delivery the customer's pin with the route from
+// that pin to the pharmacy.
+const orderMap = (f, pharmacyName) => {
+  const store = toPoint(f.storeLatitude, f.storeLongitude);
+  const home = toPoint(f.latitude, f.longitude);
+  const markers = [];
+  if (home) markers.push({ id: "home", point: home, kind: "customer", label: "Your delivery pin" });
+  if (store) markers.push({ id: "store", point: store, kind: "pharmacy", label: pharmacyName || "Pharmacy" });
+  return { markers, route: home && store ? { from: home, to: store } : null };
+};
+
+const FulfillmentDetail = ({ orderFulfillment, pharmacyName }) => {
   if (!orderFulfillment) return null;
 
   const {
@@ -27,6 +40,7 @@ const FulfillmentDetail = ({ orderFulfillment }) => {
   } = orderFulfillment;
 
   const normalizedType = normalizeType(type);
+  const map = orderMap(orderFulfillment, pharmacyName);
 
   return (
     <>
@@ -102,6 +116,15 @@ const FulfillmentDetail = ({ orderFulfillment }) => {
           )}
         </div>
       </div>
+
+      {map.markers.length > 0 && (
+        <MapPreview
+          className="mt-4 h-44"
+          title={map.route ? "Route to the pharmacy" : pharmacyName || "Pharmacy location"}
+          markers={map.markers}
+          route={map.route}
+        />
+      )}
     </>
   );
 };

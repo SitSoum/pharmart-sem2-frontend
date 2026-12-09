@@ -5,7 +5,7 @@ import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 import api from "@/lib/axios";
 
-const StripePaymentForm = ({ amount, onSuccess, sessionId }) => {
+const StripePaymentForm = ({ amount, onSuccess, sessionId, disabled = false }) => {
   const stripe = useStripe();
   const elements = useElements();
 
@@ -62,8 +62,6 @@ const handlePay = async () => {
         },
       },
     });
-
-    console.log("STRIPE RESULT:", result);
 
     if (result.error) {
       setError(result.error.message);
@@ -141,10 +139,10 @@ const handlePay = async () => {
 
       <button
         onClick={handlePay}
-        disabled={!stripe || loading}
-        className="w-full bg-pink-500 text-white py-3 rounded-xl"
+        disabled={!stripe || loading || disabled}
+        className="w-full bg-pink-500 text-white py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {loading ? "Processing..." : `Pay $${amount}`}
+        {loading ? "Processing..." : `Pay $${Number(amount).toFixed(2)}`}
       </button>
     </div>
   );

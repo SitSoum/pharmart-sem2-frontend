@@ -56,7 +56,8 @@ const RefundPage = () => {
   ];
 
   const getSteps = (status) => {
-    if (status === "Refund Rejected") {
+    // The pharmacy turned the request down (the API calls it "canceled").
+    if (status?.toLowerCase() === "canceled") {
       return stepLabels.map((label, index) => ({
         id: index + 1,
         label,
@@ -75,7 +76,8 @@ const RefundPage = () => {
     const currentIndex = statusMap[status?.toLowerCase()] ?? 0;
 
     return stepLabels.map((label, index) => {
-      if (index < currentIndex)
+      // "refunded" is the last step: once there, every step is done.
+      if (index < currentIndex || status?.toLowerCase() === "refunded")
         return { id: index + 1, label, status: "completed" };
       if (index === currentIndex)
         return { id: index + 1, label, status: "current" };
@@ -108,7 +110,7 @@ const RefundPage = () => {
             <div>
               <h2 className="text-xl font-bold">Refund & Return</h2>
               <p className="text-sm text-gray-400">
-                Order #{refundData.order_id}
+                Order {refundData.order?.order_number}
               </p>
             </div>
           </div>

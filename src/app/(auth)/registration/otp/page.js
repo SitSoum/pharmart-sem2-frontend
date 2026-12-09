@@ -24,15 +24,29 @@ export default function PhoneRegisterForm() {
   const router = useRouter();
 
   // Handle OTP digit changes
+  // A box may receive one digit (typing) or the whole code (paste, or the phone filling in
+  // the texted code); digits spread from this box onward.
   const handleChange = (element, index) => {
-    if (isNaN(element.value)) return false;
+    const digits = element.value.replace(/\D/g, "");
+    if (!digits && element.value !== "") return;
 
-    setOtp([...otp.map((d, idx) => (idx === index ? element.value : d))]);
+    setOtp((prev) => {
+      const next = [...prev];
+      if (!digits) {
+        next[index] = "";
+        return next;
+      }
+      digits
+        .slice(0, 6 - index)
+        .split("")
+        .forEach((d, i) => {
+          next[index + i] = d;
+        });
+      return next;
+    });
 
-    // Focus next input
-    if (element.value !== "" && index < 5) {
-      inputRefs.current[index + 1].focus();
-    }
+    const last = Math.min(index + digits.length, 5);
+    if (digits) inputRefs.current[last]?.focus();
   };
 
   // Handle backspace
@@ -103,7 +117,7 @@ export default function PhoneRegisterForm() {
       <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
         {/* Back Button */}
         <Link
-          href="/test/registration"
+          href="/registration"
           className="flex items-center text-sm text-slate-500 hover:text-slate-800 transition-colors"
         >
           <ArrowLeft className="w-4 h-4 mr-1" /> Back
@@ -154,7 +168,9 @@ export default function PhoneRegisterForm() {
                   key={index}
                   disabled={!pendingToken}
                   type="text"
-                  maxLength={1}
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  aria-label={`Digit ${index + 1}`}
                   ref={(el) => (inputRefs.current[index] = el)}
                   value={data}
                   onChange={(e) => handleChange(e.target, index)}

@@ -22,7 +22,7 @@ export default function OrderCard({ order }) {
         {/* TOP */}
         <div className="flex justify-between items-start gap-3 mb-3">
           <div>
-            <h3 className="font-semibold text-gray-800">({order.order_id}) #{order.order_number}</h3>
+            <h3 className="font-semibold text-gray-800">{order.order_number}</h3>
             <p className="text-sm text-gray-500">{order.pharmacy}</p>
           </div>
 

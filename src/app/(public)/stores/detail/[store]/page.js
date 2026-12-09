@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { Star, Package, MapPin, Phone, Mail, ExternalLink } from "lucide-react";
+import { Star, Package, MapPin, Phone, Mail } from "lucide-react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import {
@@ -17,6 +17,7 @@ import api from "@/lib/axios";
 import { cachedGet, listOf } from "@/lib/cachedGet"; // your axios instance
 import { useParams } from "next/navigation";
 import PharmacySkeleton from "@/components/StoreDetail/PharmacySkeleton";
+import PharmacyMap from "@/components/Map/PharmacyMap";
 import {
   ProductSkeleton,
   CategorySkeleton,
@@ -233,12 +234,12 @@ const StoreDetailPage = () => {
                   {/* ⭐ Rating */}
                   <div className="flex items-center gap-2 mt-1">
                     <div className="flex gap-0.5">
-                      {[...Array(pharmacy.average_rating)].map((_, i) => (
+                      {[...Array(5)].map((_, i) => (
                         <Star
                           key={i}
                           size={14}
                           className={
-                            i < pharmacy.average_rating
+                            i < Math.round(Number(pharmacy.average_rating) || 0)
                               ? "text-yellow-400 fill-current"
                               : "text-slate-200"
                           }
@@ -283,19 +284,15 @@ const StoreDetailPage = () => {
                   </span>
                 )}
 
-                {pharmacy?.gps_location ? (
-                  <a
-                    href={pharmacy.gps_location}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-pink-500 hover:underline ml-1 inline-flex items-center gap-1"
-                  >
-                    View Map <ExternalLink size={12} />
-                  </a>
-                ) : (
-                  <span className="text-slate-400">No map available</span>
-                )}
               </div>
+
+              {/* MAP: the pharmacy, and the route from the customer's default address */}
+              <PharmacyMap
+                className="h-48 my-2"
+                latitude={pharmacy.latitude}
+                longitude={pharmacy.longitude}
+                name={pharmacy.name}
+              />
 
               {/* PHONE */}
               <div className="flex items-center gap-2">

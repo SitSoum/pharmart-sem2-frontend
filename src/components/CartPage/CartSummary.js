@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react";
+import React, { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,10 +12,13 @@ const CartSummary = ({ cart,selectedStoreId, subtotal }) => {
 //   .filter(store => store.selected)
 //   .map(store => store.storeId);
 const router = useRouter();
+const [starting, setStarting] = useState(false);
 
+// One click makes one checkout session; a double click must not make two.
 const goToCheckout = async () => {
+  if (!selectedStoreId || starting) return;
+  setStarting(true);
   try {
-    if (!selectedStoreId) return;
 
     const res = await api.post("/customer/checkout/session", {
       store_ids: [selectedStoreId],
@@ -25,6 +28,7 @@ const goToCheckout = async () => {
     router.push(`/user/checkout?sessionId=${sessionId}`);
   } catch (err) {
     console.error(err);
+    setStarting(false);
   }
 };
 
@@ -34,7 +38,7 @@ const goToCheckout = async () => {
       <h2 className="text-lg font-bold text-slate-800 mb-6">Order Summary</h2>
 
       <div className="space-y-3 mb-6">
-        {cart.filter(store => store.selected)
+        {cart.filter(store => store.storeId === selectedStoreId)
              .flatMap(store => store.items)
              .map(item => (
           <div key={item.id} className="flex justify-between text-sm">
@@ -66,8 +70,8 @@ const goToCheckout = async () => {
       </div>
 
       <div className="mt-8 space-y-4 ">
-        <button onClick={goToCheckout} className="w-full bg-[#F06292] hover:bg-pink-600 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2">
-          Proceed to Checkout
+        <button onClick={goToCheckout} disabled={starting} className="w-full bg-[#F06292] hover:bg-pink-600 disabled:opacity-60 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2">
+          {starting ? "Opening checkout..." : "Proceed to Checkout"}
           <ArrowRight size={18} />
         </button>
 

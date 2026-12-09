@@ -46,7 +46,7 @@ export default function ReviewsPage() {
     const keyword = search.toLowerCase();
 
     return (
-      order.order_id?.toLowerCase().includes(keyword) ||
+      order.order_number?.toLowerCase().includes(keyword) ||
       order.customer?.name?.toLowerCase().includes(keyword)
     );
   });
@@ -126,12 +126,7 @@ export default function ReviewsPage() {
                   <div>
                     <div className="text-lg font-black text-gray-900 flex flex-col justify-items-start">
                   
-                      <label>
-  ID: {order.order_id}
-                      </label>
-                      <label>
-  No#: {order.order_number}
-                      </label>
+                      <span className="break-all">{order.order_number}</span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-gray-500">

@@ -7,6 +7,7 @@ import {
   Package,
   ClipboardListIcon,
   Settings,
+  Boxes,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { GoReport } from "react-icons/go";
@@ -72,6 +73,20 @@ const BottomBar = ({ role, ekyc_status }) => {
             onClick={(e) => ekyc_status !== "approved" && e.preventDefault()}
           >
             <Package /> Products
+          </Link>
+
+          <Link
+            href={ekyc_status === "approved" ? "/owner/stock" : "#"}
+            className={`p-2 rounded-lg flex items-center gap-2 ${
+              ekyc_status !== "approved"
+                ? "opacity-50 cursor-not-allowed pointer-events-none"
+                : isActive("/owner/stock")
+                  ? activeClass
+                  : normalClass
+            }`}
+            onClick={(e) => ekyc_status !== "approved" && e.preventDefault()}
+          >
+            <Boxes /> Stock
           </Link>
 
           <Link

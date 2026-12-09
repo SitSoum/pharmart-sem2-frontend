@@ -178,7 +178,7 @@ export default function Home() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="font-semibold text-pink-500">
-                  {order.order_id} (NO#{order.order_number})
+                  {order.order_number}
                 </div>
 
                 <div className="mt-1 text-sm font-medium text-gray-800">
@@ -208,7 +208,7 @@ export default function Home() {
                 </div>
 
                 <div className="font-semibold text-gray-800">
-                  ${order.amount}
+                  ${Number(order.amount || 0).toFixed(2)}
                 </div>
               </div>
 
@@ -239,7 +239,7 @@ export default function Home() {
           <div className="hidden md:grid md:grid-cols-6 items-center">
             {/* ORDER */}
             <div className="px-6 py-5 font-semibold text-pink-500">
-              {order.order_id} (#{order.order_number})
+              {order.order_number}
             </div>
 
             {/* CUSTOMER */}
@@ -255,7 +255,7 @@ export default function Home() {
 
             {/* AMOUNT */}
             <div className={`px-6 py-5 font-semibold ${order.refund_status == "refunded" || order.status== "Declined"? "text-red-600": "text-gray-800"} `}>
-              ${order.amount}
+              ${Number(order.amount || 0).toFixed(2)}
             </div>
 
             {/* STATUS */}

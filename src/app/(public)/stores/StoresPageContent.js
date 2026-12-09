@@ -16,6 +16,7 @@ import { PharmacyCard } from "@/components/BrowsePharmacies/PharmacyCard";
 import { updateQueryParams } from "@/lib/helpers";
 import PharmacySkeleton from "@/components/BrowsePharmacies/PharmacySkeleton";
 import EmptyState from "@/components/BrowsePharmacies/EmptyState";
+import PharmaciesMap from "@/components/BrowsePharmacies/PharmaciesMap";
 
 export default function PharmaciesPageContent() {
   const router = useRouter();
@@ -96,6 +97,8 @@ export default function PharmaciesPageContent() {
         productsCount: p.total_products,
         distance: p.distance ? `${p.distance} km` : null,
         image: p.logo || "/pharm1.jpg",
+        latitude: p.latitude,
+        longitude: p.longitude,
       }));
 
       setPharmacies(formatted);
@@ -171,6 +174,8 @@ export default function PharmaciesPageContent() {
           <EmptyState />
         ) : (
           <>
+            <PharmaciesMap pharmacies={pharmacies} />
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {pharmacies.map((pharmacy) => (
                 <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} />

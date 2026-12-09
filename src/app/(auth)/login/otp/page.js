@@ -9,10 +9,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
 import { setToken } from "@/lib/auth";
+import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
 
 export default function PhoneLoginOTP() {
   const router = useRouter();
+  const { refreshAuth } = useAuth();
 
   const [pendingToken, setPendingToken] = useState(null);
   const [otp, setOtp] = useState(new Array(6).fill(""));
@@ -24,15 +26,29 @@ export default function PhoneLoginOTP() {
   const inputRefs = useRef([]);
 
   // Handle OTP digit changes
+  // A box may receive one digit (typing) or the whole code (paste, or the phone filling in
+  // the texted code); digits spread from this box onward.
   const handleChange = (element, index) => {
-    if (isNaN(element.value)) return false;
+    const digits = element.value.replace(/\D/g, "");
+    if (!digits && element.value !== "") return;
 
-    setOtp([...otp.map((d, idx) => (idx === index ? element.value : d))]);
+    setOtp((prev) => {
+      const next = [...prev];
+      if (!digits) {
+        next[index] = "";
+        return next;
+      }
+      digits
+        .slice(0, 6 - index)
+        .split("")
+        .forEach((d, i) => {
+          next[index + i] = d;
+        });
+      return next;
+    });
 
-    // Focus next input
-    if (element.value !== "" && index < 5) {
-      inputRefs.current[index + 1].focus();
-    }
+    const last = Math.min(index + digits.length, 5);
+    if (digits) inputRefs.current[last]?.focus();
   };
 
   // Handle backspace
@@ -55,7 +71,7 @@ export default function PhoneLoginOTP() {
     } catch (err) {
       console.error(err.response?.data || err.message);
       //alert(err.response?.data?.error || "Failed to send OTP");
-      toast.error("Failed to send OTP")
+      toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to send OTP");
     }
   };
 
@@ -80,6 +96,8 @@ export default function PhoneLoginOTP() {
 
       // SAVE TOKEN
       setToken(data.token);
+      // Load the signed-in account now, so the header and pages do not still show a guest.
+      await refreshAuth();
 
       const role = data.user?.role;
 
@@ -106,7 +124,7 @@ export default function PhoneLoginOTP() {
     } catch (err) {
       console.error(err.response?.data || err.message);
       //alert(err.response?.data?.error || "Invalid OTP");
-      toast.error("Invalid OTP")
+      toast.error(err.response?.data?.error || err.response?.data?.message || "Invalid OTP");
     }
   };
 
@@ -126,15 +144,15 @@ export default function PhoneLoginOTP() {
         </div>
 
         <h1 className="text-2xl font-bold text-slate-800 mt-4">
-          Create Account
+          Sign in with your phone
         </h1>
-        <p className="text-slate-500 text-sm">Join Pharmart today</p>
+        <p className="text-slate-500 text-sm">We&apos;ll text you a 6-digit code</p>
       </div>
 
       <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
         {/* Back Button */}
         <Link
-          href="/test/registration"
+          href="/login"
           className="flex items-center text-sm text-slate-500 hover:text-slate-800 transition-colors"
         >
           <ArrowLeft className="w-4 h-4 mr-1" /> Back
@@ -186,7 +204,9 @@ export default function PhoneLoginOTP() {
                   key={index}
                   disabled={!pendingToken}
                   type="text"
-                  maxLength={1}
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  aria-label={`Digit ${index + 1}`}
                   ref={(el) => (inputRefs.current[index] = el)}
                   value={data}
                   onChange={(e) => handleChange(e.target, index)}
@@ -212,12 +232,12 @@ export default function PhoneLoginOTP() {
 
         {/* Footer */}
         <p className="text-center text-sm text-slate-500">
-          Already have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
-            href={"/test/login"}
+            href={"/registration"}
             className="text-pink-400 font-medium hover:underline"
           >
-            log in
+            Create an account
           </Link>
         </p>
       </div>

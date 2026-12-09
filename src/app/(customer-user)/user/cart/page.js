@@ -9,6 +9,8 @@ import CartSummary from "@/components/CartPage/CartSummary";
 import CartSkeleton from "@/components/CartPage/CartSkeleton";
 import { useCart } from "@/context/CartContext";
 
+// Most of one package a customer can order at once (the product page uses the same limit).
+const MAX_QTY = 10;
 
 const CartPage = () => {
   const [cart, setCart] = useState([]);
@@ -106,7 +108,7 @@ const CartPage = () => {
   
 
   const updateQty = async (itemId, quantity,stock = MAX_QTY) => {
-    quantity = Math.max(1, Math.min(quantity, 10, stock));
+    quantity = Math.max(1, Math.min(quantity, MAX_QTY, stock));
 
     setUpdatingItems((prev) => ({ ...prev, [itemId]: true }));
 

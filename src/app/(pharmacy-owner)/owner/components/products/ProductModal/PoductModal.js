@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { XCircle } from "lucide-react";
 import api from "@/lib/axios";
+import toast from "react-hot-toast";
 import ProductBasicInfo from "./ProductBasicInfo";
 import ProductCategorySection from "./ProductCategorySection";
 import ProductImageUpload from "./ProductImageUpload";
@@ -39,6 +40,15 @@ const emptyPackage = () => ({
   is_default: false,
 });
 
+// The API sends the expiry as Phnom Penh midnight written in UTC ("2027-12-30T17:00:00Z" is
+// 31 Dec), so cutting the text at "T" gave the day before, and each save moved it back a day.
+// Read it as a Phnom Penh date instead (en-CA writes YYYY-MM-DD, the date input's format).
+const toDateInput = (value) => {
+  if (!value) return "";
+  if (!value.includes("T")) return value.slice(0, 10);
+  return new Date(value).toLocaleDateString("en-CA", { timeZone: "Asia/Phnom_Penh" });
+};
+
 // ============================================
 // EMPTY FORM
 // ============================================
@@ -69,6 +79,7 @@ export default function ProductModal({
   categories = [],
 }) {
   const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -90,7 +101,7 @@ export default function ProductModal({
       ...product,
 
       id: product.id,
-      expiry_date: product.expiry_date?.split("T")[0] || "",
+      expiry_date: toDateInput(product.expiry_date),
 
       imagePreview: product.main_image || "",
 
@@ -181,12 +192,15 @@ export default function ProductModal({
   };
 
   const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
       const formData = new FormData();
       formData.append("product_name", form.product_name);
-      formData.append("generic_name", form.generic_name);
-      formData.append("strength", form.strength);
-      formData.append("form", form.form);
+      // An empty field loads as null; FormData would send it as the text "null".
+      formData.append("generic_name", form.generic_name ?? "");
+      formData.append("strength", form.strength ?? "");
+      formData.append("form", form.form ?? "");
       formData.append("expiry_date", form.expiry_date);
 
       const categoryId = cleanValue(form.category_id);
@@ -200,7 +214,7 @@ export default function ProductModal({
         formData.append("subcategory_id", subcategoryId);
       }
 
-      formData.append("description", form.description);
+      formData.append("description", form.description ?? "");
 
       if (form.main_image instanceof File) {
         formData.append("main_image", form.main_image);
@@ -210,7 +224,12 @@ export default function ProductModal({
         formData.append(`packages[${i}][package_name]`, pkg.package_name);
         formData.append(`packages[${i}][contains]`, pkg.contains);
         formData.append(`packages[${i}][price]`, pkg.price);
-        formData.append(`packages[${i}][stock_quantity]`, pkg.stock_quantity);
+        // A saved package keeps its id and its stock: stock changes on the Stock page only.
+        if (pkg.id) {
+          formData.append(`packages[${i}][id]`, pkg.id);
+        } else {
+          formData.append(`packages[${i}][stock_quantity]`, pkg.stock_quantity);
+        }
         formData.append(
           `packages[${i}][low_stock_threshold]`,
           pkg.low_stock_threshold,
@@ -240,11 +259,22 @@ export default function ProductModal({
         });
       }
 
+      toast.success(mode === "edit" ? "Product updated" : "Product added");
       onSave?.();
 
       onClose();
     } catch (error) {
       console.error(error);
+      // The API names the field it refused (name missing, bad price...); show it.
+      const errors = error.response?.data?.errors;
+      const first = errors && Object.values(errors)[0];
+      toast.error(
+        (Array.isArray(first) ? first[0] : first) ||
+          error.response?.data?.message ||
+          "Could not save the product",
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -338,9 +368,10 @@ export default function ProductModal({
 
           <button
             onClick={handleSave}
-            className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-2.5 rounded-full text-sm font-semibold"
+            disabled={saving}
+            className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-2.5 rounded-full text-sm font-semibold disabled:opacity-60"
           >
-            {mode === "edit" ? "Save Changes" : "Add Product"}
+            {saving ? "Saving..." : mode === "edit" ? "Save Changes" : "Add Product"}
           </button>
         </div>
       </div>

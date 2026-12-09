@@ -20,8 +20,9 @@ import {
 
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
+import toast from "react-hot-toast";
 
-const RefundDialog = ({ isOpen, onOpenChange, orderId, price, items = [] }) => {
+const RefundDialog = ({ isOpen, onOpenChange, orderId, orderNumber, price, items = [] }) => {
   const router = useRouter();
 
   const [selectedIssue, setSelectedIssue] = useState(null);
@@ -67,10 +68,10 @@ const RefundDialog = ({ isOpen, onOpenChange, orderId, price, items = [] }) => {
   // TOGGLE ITEM SELECTION
   // =========================
   const toggleItem = (item) => {
-    const exists = selectedItems.find((i) => i.id === item.id);
+    const exists = selectedItems.find((i) => i.order_item_id === item.order_item_id);
 
     if (exists) {
-      setSelectedItems(selectedItems.filter((i) => i.id !== item.id));
+      setSelectedItems(selectedItems.filter((i) => i.order_item_id !== item.order_item_id));
     } else {
       setSelectedItems([...selectedItems, item]);
     }
@@ -84,7 +85,7 @@ if (!selectedIssue) {
   return Swal.fire({
     icon: "warning",
     title: "Missing Issue",
-    text: "Select issue",
+    text: "Choose what went wrong.",
   });
 }
 
@@ -92,7 +93,7 @@ if (description.length < 15) {
   return Swal.fire({
     icon: "warning",
     title: "Too Short",
-    text: "Min 15 chars",
+    text: "Describe the problem in at least 15 characters.",
   });
 }
 
@@ -100,7 +101,7 @@ if (images.length === 0) {
   return Swal.fire({
     icon: "warning",
     title: "No Images",
-    text: "Upload at least 1 image",
+    text: "Add at least one photo of the problem.",
   });
 }
 
@@ -125,7 +126,7 @@ if (images.length === 0) {
 
       // images
       images.forEach((img) => {
-        formData.append("images", img);
+        formData.append("images[]", img);
       });
 
       // items (ONLY for partial)
@@ -149,7 +150,7 @@ if (images.length === 0) {
     } catch (err) {
       console.error(err);
      // alert(err?.response?.data?.message || "Failed to submit refund");
-      toast.error("Failed to submit refund");
+      toast.error(err?.response?.data?.message || "Failed to submit refund");
     } finally {
       setLoading(false);
     }
@@ -165,7 +166,7 @@ if (images.length === 0) {
             Refund Request
           </DialogTitle>
           <DialogDescription>
-            Order #{orderId} · ${price}
+            Order {orderNumber} · ${Number(price || 0).toFixed(2)}
           </DialogDescription>
         </div>
 
@@ -221,6 +222,8 @@ if (images.length === 0) {
 
                     <input
                       type="checkbox"
+                      aria-label={`Return ${item.name}`}
+                      checked={selectedItems.some((i) => i.order_item_id === item.order_item_id)}
                       onChange={() => toggleItem(item)}
                     />
                   </div>
@@ -259,7 +262,7 @@ if (images.length === 0) {
           />
 
           {/* IMAGES */}
-          <input type="file" multiple onChange={handleImageChange} />
+          <input type="file" multiple accept="image/jpeg,image/png" onChange={handleImageChange} />
           <p className="text-xs text-gray-400">{images.length}/3 images</p>
         </div>
 

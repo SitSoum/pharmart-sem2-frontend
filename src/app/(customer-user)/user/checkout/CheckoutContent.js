@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import api from "@/lib/axios";
 
@@ -10,9 +11,9 @@ import StripePaymentForm from "@/components/CartPage/StripePaymentForm";
 
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
+import DeliveryAddressPicker from "./DeliveryAddressPicker";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_KEY);
-console.log(process.env.NEXT_PUBLIC_STRIPE_KEY);
 
 const CheckoutPageContent = () => {
   const searchParams = useSearchParams();
@@ -28,6 +29,7 @@ const CheckoutPageContent = () => {
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [loadingAddress, setLoadingAddress] = useState(true);
+  const [confirming, setConfirming] = useState(false);
 
   // ---------------- LOAD SESSION ----------------
   useEffect(() => {
@@ -110,28 +112,33 @@ const CheckoutPageContent = () => {
   };
 
   // ---------------- CONFIRM CHECKOUT ----------------
-  const confirmCheckout = async () => {
-    if (!session?.id) return;
+  // The result pages replace the checkout in history, so Back does not reopen a used checkout.
+  const goToResult = (ok) => {
+    router.replace(
+      ok
+        ? `/user/checkout/order-success?payment=${payment}`
+        : "/user/checkout/order-failed",
+    );
+  };
 
-    // ✅ ensure defaults are saved BEFORE confirm
+  // Pay at shop: confirming makes the orders.
+  const confirmCheckout = async () => {
+    if (!session?.id || confirming) return;
+    setConfirming(true);
+
     if (!session.fulfillment_method) {
       await updateSession("fulfillment_method", fulfillment);
     }
-
     if (!session.payment_method) {
       await updateSession("payment_method", payment);
     }
 
     try {
       await api.post(`/customer/checkout/session/${session.id}/confirm`);
-      router.push("/user/checkout/order-success");
+      goToResult(true);
     } catch (err) {
-      
-  console.error("STATUS:", err?.response?.status);
-  console.error("DATA:", err?.response?.data);
-  console.error("MESSAGE:", err?.response?.data?.message);
-
-      router.push("/user/checkout/order-failed");
+      console.error(err?.response?.data?.message || err);
+      goToResult(false);
     }
   };
 
@@ -151,16 +158,17 @@ const CheckoutPageContent = () => {
         setLoadingAddress(false);
 
         // auto select default address
-        const def = data.find((a) => a.is_default === 1);
+        // The default address, or the only one there is.
+        const def =
+          data.find((a) => Number(a.is_default) === 1) ||
+          (data.length === 1 ? data[0] : null);
 
         if (def) {
           setSelectedAddress(def.id);
 
           if (session?.id) {
-            updateSession(
-              "delivery_address",
-              `${def.full_address}, ${def.city}`,
-            );
+            // The API copies the address text and its map pin onto the checkout.
+            updateSession("delivery_address_id", def.id);
           }
         }
       } catch (err) {
@@ -171,7 +179,11 @@ const CheckoutPageContent = () => {
     fetchAddresses();
   }, [fulfillment, session?.id]); // ✅ IMPORTANT FIX
 
-  const deliveryFee = fulfillment === "delivery" ? 2 : 0;
+  // The API works out each pharmacy's delivery fee from the delivery pin ($1 when nearby).
+  const feeOf = Object.fromEntries((session?.delivery_fees || []).map((f) => [String(f.owner_id), f]));
+  const deliveryFee = fulfillment === "delivery" ? Number(session?.delivery_fee_total || 0) : 0;
+  // Delivery needs an address before the customer can pay or confirm.
+  const needsAddress = fulfillment === "delivery" && !selectedAddress;
   const grandTotal =
   Number(session?.subtotal || 0) + deliveryFee;
   // ---------------- LOADING ----------------
@@ -185,10 +197,27 @@ const CheckoutPageContent = () => {
     );
   }
 
-  if (!session) {
+  // No session, or one that is used or expired: say so and offer the way on.
+  if (!session || session.status !== "active") {
+    const placed = session?.status === "completed";
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-500">
-        No checkout session found
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <div className="text-center space-y-4">
+          <h1 className="text-xl font-bold text-slate-800">
+            {placed ? "This order is already placed" : "This checkout is no longer open"}
+          </h1>
+          <p className="text-sm text-slate-500">
+            {placed
+              ? "You can follow it in your orders."
+              : "It may have expired. Start again from your cart."}
+          </p>
+          <Link
+            href={placed ? "/user/orders" : "/user/cart"}
+            className="inline-block bg-pink-500 hover:bg-pink-600 text-white font-semibold px-6 py-3 rounded-xl"
+          >
+            {placed ? "View my orders" : "Back to cart"}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -196,6 +225,20 @@ const CheckoutPageContent = () => {
   return (
     <main className="min-h-screen bg-linear-to-b from-slate-50 to-slate-100 py-10 px-4">
       <div className="max-w-6xl mx-auto space-y-6">
+        <nav aria-label="Breadcrumb" className="text-sm text-slate-400">
+          <ol className="flex items-center gap-2">
+            <li>
+              <Link href="/user/cart" className="hover:text-pink-500">
+                Cart
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-slate-600">
+              Checkout
+            </li>
+          </ol>
+        </nav>
+
         {/* HEADER */}
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
           <h1 className="text-2xl font-bold text-slate-800">Secure Checkout</h1>
@@ -245,79 +288,15 @@ const CheckoutPageContent = () => {
             </section>
 
             {fulfillment === "delivery" && (
-              <section className="bg-white p-6 rounded-2xl border shadow-sm">
-                <h2 className="font-bold mb-4">Delivery Address</h2>
-
-                <div className="space-y-3">
-                  {/* LOADING SKELETON */}
-                  {loadingAddress && (
-                    <>
-                      {[1, 2, 3].map((i) => (
-                        <div
-                          key={i}
-                          className="p-4 rounded-xl border border-slate-200 animate-pulse space-y-2"
-                        >
-                          <div className="h-4 bg-slate-200 rounded w-1/3"></div>
-                          <div className="h-3 bg-slate-200 rounded w-2/3"></div>
-                          <div className="h-3 bg-slate-200 rounded w-full"></div>
-                        </div>
-                      ))}
-                    </>
-                  )}
-
-                  {/* EMPTY STATE */}
-                  {!loadingAddress && addresses.length === 0 && (
-                    <div className="text-center text-slate-400 py-6">
-                      No addresses found.
-                    </div>
-                  )}
-
-                  {/* DATA */}
-                  {!loadingAddress &&
-                    addresses.map((addr) => (
-                      <label
-                        key={addr.id}
-                        className={`block p-4 rounded-xl border cursor-pointer transition ${
-                          selectedAddress === addr.id
-                            ? "border-pink-500 bg-pink-50"
-                            : "border-slate-200"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="address"
-                          className="hidden"
-                          checked={selectedAddress === addr.id}
-                          onChange={() => {
-                            setSelectedAddress(addr.id);
-
-                            updateSession(
-                              "delivery_address",
-                              `${addr.full_address}, ${addr.city}`,
-                            );
-                          }}
-                        />
-
-                        <div className="font-semibold flex items-center gap-2">
-                          {addr.label}
-                          {addr.is_default === 1 && (
-                            <span className="text-xs text-pink-500">
-                              (Default)
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-sm text-slate-500">
-                          {addr.recipient_name} • {addr.phone_number}
-                        </div>
-
-                        <div className="text-xs text-slate-400 mt-1">
-                          {addr.full_address}, {addr.city}
-                        </div>
-                      </label>
-                    ))}
-                </div>
-              </section>
+              <DeliveryAddressPicker
+                loading={loadingAddress}
+                addresses={addresses}
+                selectedAddress={selectedAddress}
+                onSelect={(addr) => {
+                  setSelectedAddress(addr.id);
+                  updateSession("delivery_address_id", addr.id);
+                }}
+              />
             )}
 
             {/* PAYMENT */}
@@ -339,11 +318,11 @@ const CheckoutPageContent = () => {
 
               <button
                 onClick={() => {
-                  setPayment("atstore");
+                  setPayment("pay_at_shop");
                   updateSession("payment_method", "pay_at_shop");
                 }}
                 className={`w-full p-5 rounded-2xl border flex items-center gap-3 ${
-                  payment === "atstore" ? "border-pink-500 bg-pink-50" : ""
+                  payment === "pay_at_shop" ? "border-pink-500 bg-pink-50" : ""
                 }`}
               >
                 <Banknote />
@@ -426,6 +405,19 @@ const CheckoutPageContent = () => {
                         </div>
                       ))}
                     </div>
+
+                    {/* THIS PHARMACY'S DELIVERY FEE */}
+                    {fulfillment === "delivery" && feeOf[String(store.storeId)] && (
+                      <div className="flex justify-between pt-2 text-xs text-slate-500">
+                        <span>
+                          Delivery
+                          {feeOf[String(store.storeId)].nearby && (
+                            <span className="ml-1 text-pink-500">· Nearby · within a 15 min walk</span>
+                          )}
+                        </span>
+                        <span>${Number(feeOf[String(store.storeId)].fee).toFixed(2)}</span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -457,22 +449,29 @@ const CheckoutPageContent = () => {
 </div>
 
               {/* CONFIRM */}
+              {needsAddress && (
+                <p className="text-sm text-amber-700 mt-4">
+                  Choose a delivery address first.
+                </p>
+              )}
 
               {payment === "online" ? (
                 <Elements stripe={stripePromise}>
                   <StripePaymentForm
                     amount={grandTotal}
-                    onSuccess={confirmCheckout}
+                    onSuccess={() => goToResult(true)}
+                    disabled={needsAddress}
                     sessionId={sessionId}
                   />
                 </Elements>
               ) : (
                 <button
                   onClick={confirmCheckout}
-                  className="w-full mt-6 bg-linear-to-r  from-pink-500 to-pink-600 hover:to-pink-400 text-white py-4 rounded-2xl font-semibold flex items-center justify-center gap-2"
+                  disabled={confirming || needsAddress}
+                  className="w-full mt-6 disabled:opacity-60 bg-linear-to-r  from-pink-500 to-pink-600 hover:to-pink-400 text-white py-4 rounded-2xl font-semibold flex items-center justify-center gap-2"
                 >
                   <Lock size={16} />
-                  Confirm Order
+                  {confirming ? "Placing order..." : "Confirm Order"}
                 </button>
               )}
             </div>

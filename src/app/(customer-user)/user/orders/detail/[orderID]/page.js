@@ -142,7 +142,7 @@ export default function OrderDetails() {
         <section className="bg-white rounded-2xl p-6 border">
           <div className="flex justify-between mb-6">
             <div>
-              <h1 className="font-bold text-lg">{order.order_id}</h1>
+              <h1 className="font-bold text-lg break-all">{order.order_number}</h1>
               <p className="text-sm text-gray-400">{order.date}</p>
             </div>
 
@@ -218,7 +218,7 @@ export default function OrderDetails() {
 
         {/* FULFILLMENT */}
         <section className="bg-white rounded-2xl p-6 border">
-          <FulfillmentDetail orderFulfillment={order.fulfillment} />
+          <FulfillmentDetail orderFulfillment={order.fulfillment} pharmacyName={order.pharmacy} />
         </section>
 
         {/* ITEMS */}
@@ -228,8 +228,6 @@ export default function OrderDetails() {
             deliveryFee={order.delivery_fee}
             totalAmount={order.totalAmount}
             paymentMethod={order.payment_method}
-            invoice={`INV-${order.id}`}
-            paymentRef={`PAY-${order.id}`}
           />
         </section>
 
@@ -331,7 +329,8 @@ export default function OrderDetails() {
                       isOpen={isDialogOpen}
                       onOpenChange={setIsDialogOpen}
                       orderId={order.id}
-                      price={order.total_amount}
+                      orderNumber={order.order_number}
+                      price={order.totalAmount}
                       items={order.items}
                     />
                   </>

@@ -5,6 +5,7 @@ import api from "@/lib/axios";
 import React, { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
+import { useAuth } from "@/context/AuthContext";
 
 const SkeletonInput = () => (
   <div className="w-full h-10.5 rounded-xl bg-gray-100 animate-pulse"></div>
@@ -12,6 +13,7 @@ const SkeletonInput = () => (
 
 const PersonalInfoSection = () => {
   const router = useRouter();
+  const { refreshAuth } = useAuth();
   const [form, setForm] = useState({
     customer_name: "",
     phone_number: "",
@@ -19,6 +21,7 @@ const PersonalInfoSection = () => {
   });
 
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   // cache
   const cacheRef = useRef(null);
@@ -59,6 +62,8 @@ const PersonalInfoSection = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
 
     try {
       const res = await api.put(
@@ -73,6 +78,9 @@ const PersonalInfoSection = () => {
       // ✅ update cache too
       cacheRef.current = updated;
 
+      // The header shows the account's name, and the first save completes onboarding.
+      refreshAuth();
+
       Swal.fire({
         icon: "success",
         title: "Saved!",
@@ -81,12 +89,20 @@ const PersonalInfoSection = () => {
       });
     } catch (err) {
       console.error(err);
+      // Show the API's reason (an invalid email, a name too long) when it gives one.
+      const errors = err.response?.data?.errors;
+      const first = errors && Object.values(errors)[0];
       Swal.fire({
         icon: "error",
-        title: "Oops...",
-        text: "Failed to update information. Please try again.",
+        title: "Not saved",
+        text:
+          (Array.isArray(first) ? first[0] : first) ||
+          err.response?.data?.message ||
+          "Failed to update information. Please try again.",
         confirmButtonColor: "#F06292",
       });
+    } finally {
+      setSaving(false);
     }
   };
   return (
@@ -110,7 +126,9 @@ const PersonalInfoSection = () => {
               <input
                 type="text"
                 name="customer_name"
-                value={form.customer_name}
+                value={form.customer_name || ""}
+                required
+                maxLength={255}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#F06292] focus:outline-none transition-all"
               />
@@ -125,9 +143,10 @@ const PersonalInfoSection = () => {
               <SkeletonInput />
             ) : (
               <input
-                type="text"
+                type="tel"
                 name="phone_number"
-                value={form.phone_number}
+                value={form.phone_number || ""}
+                maxLength={50}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#F06292] focus:outline-none transition-all"
               />
@@ -152,8 +171,11 @@ const PersonalInfoSection = () => {
           )}
         </div>
 
-        <button className="bg-[#F06292] hover:bg-pink-600 text-white font-medium px-8 py-2.5 rounded-full transition-colors shadow-md shadow-pink-200">
-          Save Changes
+        <button
+          disabled={saving || loading}
+          className="bg-[#F06292] hover:bg-pink-600 text-white font-medium px-8 py-2.5 rounded-full transition-colors shadow-md shadow-pink-200 disabled:opacity-60"
+        >
+          {saving ? "Saving..." : "Save Changes"}
         </button>
       </form>
     </section>
